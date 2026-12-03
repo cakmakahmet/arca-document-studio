@@ -1,0 +1,14 @@
+:root {
+  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-synthesis: none;
+  background: #f6f8fc;
+  color: #1a2e46;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+.p-button { font-weight: 600; }
+.p-button:not(.p-button-text) { border-radius: 10px; }
+.p-select { border-radius: 9px; }
+.p-toast { max-width: min(380px, calc(100vw - 28px)); }

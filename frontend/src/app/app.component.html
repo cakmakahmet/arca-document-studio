@@ -1,0 +1,146 @@
+<p-toast position="top-right" [life]="5000" />
+<div class="workspace" [class.menu-collapsed]="collapsed" [class.menu-expanded]="!collapsed">
+  <aside class="sidebar">
+    <button class="menu-toggle" type="button" (click)="toggleMenu()" [attr.aria-expanded]="!collapsed" [attr.aria-label]="collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'" [title]="collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'"><i class="pi" [class.pi-angle-double-right]="collapsed" [class.pi-angle-double-left]="!collapsed"></i></button>
+    <div class="sidebar-brand">
+      <img class="arca-logo" src="assets/arca-logo.png" alt="ARCA Yazılım logosu" />
+      <div class="brand-caption">DOCUMENT STUDIO <span>·</span> V2</div>
+    </div>
+
+    <div class="sidebar-body">
+      <div class="menu-label">ÇALIŞMA ALANI</div>
+      <nav aria-label="Ana menü" class="side-nav">
+        @for (page of pages; track page.id) {
+          <button type="button" class="nav-item" [class.active]="activePage === page.id" [title]="page.label" [attr.aria-label]="page.label" [attr.aria-current]="activePage === page.id ? 'page' : null" (click)="activePage = page.id"><i class="pi" [ngClass]="icons[page.id]"></i><span>{{page.label}}</span></button>
+        }
+      </nav>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="privacy-block"><i class="pi pi-shield"></i><div><strong>Yerel ve kontrollü</strong><span>Dosyalar harici AI servisine otomatik gönderilmez.</span></div></div>
+      <div class="sidebar-foot">© ARCA Yazılım <span>•</span> Document Studio</div>
+    </div>
+  </aside>
+
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar-left"><span class="breadcrumb">ARCA Workspace</span><i class="pi pi-angle-right"></i><strong>{{pageTitle}}</strong></div>
+      <div class="topbar-right">
+        <div class="connect-state" [class.offline]="!isOnline"><span class="status-dot"></span> {{ isOnline ? 'Yerel servis aktif' : 'Servise bağlanılamadı' }}</div>
+        @if (!isOnline) { <p-button icon="pi pi-refresh" severity="secondary" [text]="true" [rounded]="true" aria-label="Bağlantıyı yenile" (onClick)="checkApi()" /> }
+        <p-button label="Temizle" icon="pi pi-trash" severity="secondary" [outlined]="true" size="small" [disabled]="(!selectedFiles.length && !indexed) || isIndexing || isSearching" (onClick)="resetAll()" />
+        <div class="app-avatar">A</div>
+      </div>
+    </header>
+
+    <main class="page-content">
+      @if (activePage === 'studio' || activePage === 'search') {
+        <section class="page-intro">
+          <div><div class="eyebrow"><span></span> DOCUMENT INTELLIGENCE</div><h1>Belgelerinizden <em>doğru bağlama.</em></h1>
+          <p>Belgelerinizi yükleyin; yerel OCR, kaynak arama, özet, rapor ve prompt araçlarını kullanın.</p></div>
+          <div class="intro-art" aria-hidden="true"><div class="art-circle art-one"></div><div class="art-circle art-two"></div><i class="pi pi-sparkles"></i></div>
+        </section>
+
+        <div class="content-grid" style="grid-template-columns: 1fr">
+          <section [hidden]="activePage !== 'studio'" class="panel documents-panel" aria-labelledby="documents-title">
+            <div class="panel-heading"><div class="heading-icon blue"><i class="pi pi-folder-open"></i></div><div class="panel-heading-main"><h2 id="documents-title">Belge Kütüphanesi</h2><p>Analiz etmek istediğiniz dokümanları ekleyin.</p></div><span class="panel-count">{{selectedFiles.length}} dosya</span></div>
+
+            <div class="upload-zone" [class.dragging]="isDragging" [class.disabled]="isIndexing"
+              (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+              <div class="upload-graphic"><i class="pi pi-cloud-upload"></i></div>
+              <strong>Dosyalarınızı buraya sürükleyin</strong><span>veya bilgisayarınızdan seçin</span>
+              <input type="file" #filePicker multiple accept=".pdf,.docx,.txt,.md" hidden (change)="onFileInput($event)" aria-label="Belge seç" />
+              <p-button label="Dosya Seç" icon="pi pi-plus" [outlined]="true" size="small" [disabled]="isIndexing" (onClick)="filePicker.click()" />
+              <small>PDF (taranmış PDF için OCR), DOCX, TXT, MD · Dosya başına 500 MB</small>
+            </div>
+
+            @if (selectedFiles.length) {
+              <div class="file-heading"><strong>Seçilen belgeler</strong><span>{{formatSize(totalSize)}} / 1 GB</span></div>
+              <div class="file-list">
+                @for (file of selectedFiles; track file.name; let index = $index) {
+                  <div class="file-row"><div class="file-type" [class.word]="file.name.toLowerCase().endsWith('.docx')"><i class="pi" [class.pi-file-pdf]="file.name.toLowerCase().endsWith('.pdf')" [class.pi-file-word]="file.name.toLowerCase().endsWith('.docx')" [class.pi-file]="!file.name.toLowerCase().endsWith('.docx') && !file.name.toLowerCase().endsWith('.pdf')"></i></div><div class="file-details"><strong [title]="file.name">{{file.name}}</strong><small>{{formatSize(file.size)}}</small></div>
+                  <button type="button" class="remove-file" [disabled]="isIndexing" (click)="removeFile(index)" [attr.aria-label]="file.name + ' dosyasını kaldır'"><i class="pi pi-times"></i></button></div>
+                }
+              </div>
+            }
+            <div class="panel-actions"><p-button label="Belgeleri İndeksle" icon="pi pi-bolt" [loading]="isIndexing" [disabled]="!selectedFiles.length || !isOnline || isIndexing" [style]="{'width': '100%'}" (onClick)="indexFiles()" /></div>
+
+            @if (isIndexing) { <div class="notice" role="status">{{processingStatus}}</div><p-button label="İşlemi İptal Et" [disabled]="!jobId" severity="secondary" [text]="true" (onClick)="cancelIndex()" /> }
+            @if (indexed) {
+              <div class="index-status"><i class="pi pi-check-circle"></i><div><strong>{{isIndexing ? "Önceki indeks aramaya açık" : indexed.cached ? "Kaydedilmiş indeks hazır" : "İndeksleme tamamlandı"}}</strong><span>{{indexed.documents.length}} belge, {{indexed.chunk_count}} aranabilir bölüm hazır.</span></div></div>
+              @for (document of indexed.documents; track document.name) { <div class="file-heading">{{document.name}} · {{document.chunks}} bölüm</div> }
+              @if (indexed.warnings.length || indexed.failed.length) {
+                <details class="processing-notes"><summary>Belge İşleme Uyarıları · {{indexed.warnings.length + indexed.failed.length}} bildirim @if(processingErrorCount){ · {{processingErrorCount}} hata } · Ayrıntıları göster</summary>
+                @for (warning of processingWarnings; track warning.text) { <div class="notice" [ngClass]="warning.severity"><i class="pi" [class.pi-info-circle]="warning.severity === 'info'" [class.pi-exclamation-triangle]="warning.severity !== 'info'"></i><span>{{warning.text}} @if (warning.count > 1) { ({{warning.count}} tekrar) }</span></div> }
+                <details><summary>Sayfa ayrıntıları</summary>@for (warning of indexed.warnings; track $index) {<small class="warning-detail">{{warning}}</small>}</details>
+                </details>
+              }
+              @for (failed of indexed.failed; track $index) { <div class="notice error"><i class="pi pi-times-circle"></i><span>{{failed}}</span></div> }
+            }
+            <div class="panel-footer"><i class="pi pi-lock"></i> Belgeler ve OCR yalnızca bu bilgisayarda işlenir; internet bağlantısı gerekmez.</div>
+          </section>
+
+          <section [hidden]="activePage === 'studio'" class="panel query-panel" aria-labelledby="query-title">
+            <div class="panel-heading"><div class="heading-icon purple"><i class="pi pi-sparkles"></i></div><div class="panel-heading-main"><h2 id="query-title">Belge Arama</h2><p>Belge ve sayfa bilgisiyle ilgili kaynak metinlerini bulun.</p></div><p-tag [value]="sessionId ? 'Hazır' : 'İndeks bekleniyor'" [severity]="sessionId ? 'success' : 'secondary'" /></div>
+
+            @if(indexed) {<details class="processing-notes"><summary>Aranacak belgeler · {{searchDocuments.length}} seçili</summary>@for(document of indexed.documents;track document.name){<label class="search-document"><input type="checkbox" [checked]="searchDocuments.includes(document.name)" (change)="toggleSearchDocument(document.name)" /> {{document.name}}</label>}</details>}
+            <label for="question" class="field-label">Aranacak konu veya soru</label>
+            <textarea pTextarea id="question" [(ngModel)]="question" (ngModelChange)="questionChanged()" (keydown)="handleQuestionKeydown($event)" maxlength="4000" rows="5" [fluid]="true" [autoResize]="true" placeholder="Örn. Bu raporda tespit edilen başlıca riskler nelerdir? Hangi sayfalarda açıklanıyor?"></textarea>
+            <div class="field-hint">Sorularınız ne kadar spesifikse kaynak eşleşmeleri o kadar iyi olur. <span>Ctrl + Enter</span></div>
+
+            <div class="setting-line"><div><label for="chunks">Getirilecek kaynak sayısı</label><small>Aramaya dahil edilecek en alakalı bölümler</small></div><div class="range-value">{{topK}} bölüm</div></div>
+            <p-slider inputId="chunks" [(ngModel)]="topK" (ngModelChange)="clearSearch()" [min]="3" [max]="20" [step]="1" />
+            <div class="range-limits"><span>3 bölüm</span><span>20 bölüm</span></div>
+
+            <div class="panel-actions search-action"><p-button label="Kaynakları Bul" icon="pi pi-arrow-right" iconPos="right" [loading]="isSearching" [disabled]="!sessionId || !question.trim() || isSearching || !searchDocuments.length" [style]="{'width': '100%'}" (onClick)="search()" /></div>
+            @if (!sessionId) { <div class="query-hint"><i class="pi pi-info-circle"></i> Önce Belgelerim / Yükleme ekranında belgeleri indeksleyin.</div> }
+            @if (isSearching) { <div class="search-loading"><p-progressSpinner strokeWidth="4" ariaLabel="Aranıyor" /> <span>Kaynaklar eşleştiriliyor...</span></div> }
+          </section>
+        </div>
+
+        @if (activePage !== 'studio' && hasSearched && searchResult) {
+          <section class="results-section" aria-labelledby="results-title">
+            <div class="results-heading"><div><div class="eyebrow">ARAŞTIRMA SONUÇLARI</div><h2 id="results-title">Bulunan Kaynaklar</h2><p>İlgili metinleri okuyun ve kullanacağınız kaynakları seçin.</p></div><p-tag [value]="searchResult.sources.length + ' kaynak bulundu'" severity="info" /></div>
+            @if (!searchResult.sources.length) {
+              <div class="empty-results"><i class="pi pi-search"></i><strong>Uygun kaynak bulunamadı.</strong><span>Daha farklı anahtar kelimeler kullanmayı deneyin.</span></div>
+            } @else {
+              @if (searchResult.weak_match) {<div class="notice warning wide"><i class="pi pi-exclamation-triangle"></i> Arama eşleşmeleri zayıf. Kullanmadan önce kaynakları kontrol edin.</div>}
+              @if (searchResult.omitted_count) {<div class="notice warning wide"><i class="pi pi-info-circle"></i> Bağlam sınırı nedeniyle {{searchResult.omitted_count}} sonuç gösterilmedi.</div>}
+              <div class="results-grid" style="grid-template-columns: 1fr">
+                <article class="panel sources-panel"><div class="result-panel-head"><div><div class="heading-icon blue mini"><i class="pi pi-book"></i></div><h3>Bulunan kaynaklar</h3></div><span>{{searchResult.sources.length}} bölüm</span></div>
+                  <div class="source-selection">
+                    @for (source of searchResult.sources; track source.number) {
+                      <label><input type="checkbox" [checked]="selectedNumbers.includes(source.number)" (change)="toggleSource(source.number)" /> {{source.source}} · {{source.location}}@if (source.section) { · {{source.section}}}</label>
+                    }
+                    <p-button label="Seçili Kaynaklarla Prompt Hazırla" [disabled]="!selectedNumbers.length" (onClick)="transferToPrompt()" />
+                  </div><p-accordion [value]="'1'">
+                    @for (source of searchResult.sources; track source.number) {
+                      <p-accordion-panel [value]="source.number.toString()">
+                        <p-accordion-header><div class="source-item-heading"><span class="source-index">{{source.number}}</span><div class="source-title"><strong [title]="source.source">{{source.source}}</strong><small>{{source.location}}@if (source.section) { · {{source.section}}}</small></div>@if (searchResult.mode === 'overview') {<span class="score">bölüm temsilcisi</span>} @else {<span class="score">%{{(source.score * 100).toFixed(0)}} eşleşme</span>}</div></p-accordion-header>
+                        <p-accordion-content><div class="source-quote">{{source.text}}</div></p-accordion-content>
+                      </p-accordion-panel>
+                    }
+                  </p-accordion>
+                </article>
+              </div>
+            }
+          </section>
+        }
+
+        @if (!hasSearched) {<div class="feature-footer"><div><i class="pi pi-bookmark"></i><strong>Kaynak referanslı</strong><span>PDF sayfa / DOCX paragraf bilgisi</span></div><div><i class="pi pi-database"></i><strong>Yerel indeksleme</strong><span>İnternet bağlantısı gerekmez</span></div><div><i class="pi pi-align-left"></i><strong>Kaynaklı özetleme</strong><span>Tam kaynak cümleleri seçilir</span></div></div>}
+      } @else if (activePage === 'guide') {
+        <section class="guide-intro"><div class="eyebrow">DOCUMENT STUDIO</div><h1>Nasıl kullanılır?</h1><p>ARCA Document Studio ile belgeleri analiz etmek dört adımdan oluşur.</p></section>
+        <div class="guide-grid">
+          <article class="panel guide-card"><span>01</span><i class="pi pi-upload"></i><h2>Belgeleri yükleyin</h2><p>PDF, DOCX, TXT veya MD dosyalarını çalışma alanına ekleyin. Toplam 20 dosyaya kadar desteklenir.</p></article>
+          <article class="panel guide-card"><span>02</span><i class="pi pi-bolt"></i><h2>İndeks oluşturun</h2><p>Belgeler yerel olarak parçalara ayrılır; taranmış PDF sayfaları OCR ile metne dönüştürülür ve indekslenir.</p></article>
+          <article class="panel guide-card"><span>03</span><i class="pi pi-search"></i><h2>Kaynakları bulun</h2><p>Belirli bir soru yazın. Sistem en uygun metin bölümlerini belge ve sayfa/paragraf bilgisiyle listeler.</p></article>
+          <article class="panel guide-card"><span>04</span><i class="pi pi-copy"></i><h2>Özet ve rapor hazırlayın</h2><p>Belge Özetleme’de uzunluğu seçin. Rapor Oluşturucu’da konuyu yazın, kaynaklı açıklamaları inceleyin ve kendi değerlendirmenizi ilgili bölüme ekleyin. Önizleme sonrasında PDF indirin.</p></article>
+        </div>
+        <section class="panel guide-notes"><div class="heading-icon blue"><i class="pi pi-info-circle"></i></div><div><h2>Bilmeniz gerekenler</h2><p>Arama, özetleme ve rapor üretimi tamamen yereldir; üretken dil modeli kullanılmaz. Özetler kaynak cümlelerini seçer ve kaynak dilini korur. OCR hataları ve mevzuat güncelliği için özgün belgeleri kontrol edin.</p><p>İndeksler bu bilgisayarda kalıcı saklanır; açılışta yeniden OCR yapılmaz. Uzun işleri durdurabilirsiniz. Promptu harici bir servise kendiniz yapıştırırsanız içindeki kaynak metinlerini de o servise aktarmış olursunuz.</p></div></section>
+        <p-button label="Belge Analizine Git" icon="pi pi-arrow-left" (onClick)="activePage = 'studio'" />
+      }
+      <app-prompt [hidden]="activePage !== 'prompt'" [sessionId]="sessionId" [documents]="indexed?.documents ?? []" [importedSources]="transferredSources" />
+      <app-analysis [hidden]="activePage !== 'summary' && activePage !== 'report'" [mode]="activePage === 'report' ? 'report' : 'summary'" [sessionId]="sessionId" [documents]="indexed?.documents ?? []" />
+    </main>
+  </div>
+</div>
