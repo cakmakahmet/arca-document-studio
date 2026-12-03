@@ -27,6 +27,7 @@ from .rag_core import RetrievalIndex, extract_chunks, make_prompt, detect_intent
 from . import coverage
 from .jobs import FILE_LIMIT, TOTAL_LIMIT, HEAVY, UploadGuard
 from . import storage
+from . import library
 
 MAX_FILE_BYTES = FILE_LIMIT
 MAX_TOTAL_BYTES = TOTAL_LIMIT
@@ -38,7 +39,7 @@ app = FastAPI(title="ARCA Document Studio", version="2.0.0", docs_url=None, redo
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -281,6 +282,160 @@ async def index_documents(request: Request):
 async def start_index_job(request: Request):
     job = await _start_index(request)
     return {"job_id": job["id"]}
+
+
+# ---------- Kütüphane ----------
+class _NoTemp:
+    """Kütüphane belgeleri kalıcıdır; indeksleme işi sonunda silinecek geçici klasör yok."""
+    def cleanup(self):
+        pass
+
+
+def _library_error(exc):
+    return HTTPException(422, str(exc))
+
+
+def _start_library_index(document_ids):
+    try:
+        saved = library.index_inputs(document_ids)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+    if not 1 <= len(saved) <= MAX_FILES:
+        raise HTTPException(400, f"Bir seferde 1–{MAX_FILES} belge seçin.")
+    if any(not path.is_file() for _, path, _, _ in saved):
+        raise HTTPException(409, "Kütüphane dosyalarından biri diskte bulunamadı.")
+    job_id = str(uuid4())
+    with _jobs_lock:
+        if len(_index_pending) >= 3:
+            raise HTTPException(429, "Belge işleme sırası dolu; devam eden işlerden biri bitince yeniden deneyin.", headers={'Retry-After': '5'})
+        _index_pending.add(job_id)
+        completed = [key for key, value in _jobs.items() if "finished" in value]
+        for key in completed[:-10]:
+            _jobs.pop(key)
+        job = {"id": job_id, "kind": "index", "stage": "queued", "cancel": Event(), "temp": _NoTemp(),
+               "documents": [name for name, *_ in saved]}
+        _jobs[job_id] = job
+        storage.save_job_status(_snapshot(job))
+        job["future"] = _executor.submit(_work_index, job, saved, [])
+    return job
+
+
+class FolderRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class MoveRequest(BaseModel):
+    folder_id: str | None = Field(default=None, max_length=40)
+
+
+class LibraryIndexRequest(BaseModel):
+    document_ids: list[str] = Field(min_length=1, max_length=MAX_FILES)
+
+
+@app.get("/api/library/folders")
+def library_folders():
+    return {"folders": library.list_folders()}
+
+
+@app.post("/api/library/folders", status_code=201)
+def library_create_folder(request: FolderRequest):
+    try:
+        return library.create_folder(request.name)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+
+
+@app.patch("/api/library/folders/{folder_id}")
+def library_rename_folder(folder_id: str, request: FolderRequest):
+    try:
+        return library.rename_folder(folder_id, request.name)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+
+
+@app.delete("/api/library/folders/{folder_id}")
+def library_delete_folder(folder_id: str):
+    try:
+        library.delete_folder(folder_id)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+    return {"status": "ok"}
+
+
+@app.get("/api/library/documents")
+def library_documents(folder: str = "all", q: str = ""):
+    folder_id = "*" if folder == "all" else None if folder == "other" else folder
+    return {"documents": library.list_documents(folder_id, q[:200])}
+
+
+@app.post("/api/library/documents")
+async def library_upload(request: Request, index: bool = False):
+    """Belgeleri kütüphaneye ekler; index=true ise eklenenler hemen indekslenir."""
+    added, existing, failed = [], [], []
+    with TemporaryDirectory(prefix="arca-library-") as temporary:
+        async with request.form(max_files=MAX_FILES, max_fields=4) as form:
+            folder_id = form.get("folder_id") or None
+            files = form.getlist("files")
+            if not 1 <= len(files) <= MAX_FILES:
+                raise HTTPException(400, f"Bir seferde 1–{MAX_FILES} belge yükleyin.")
+            total = 0
+            for number, file in enumerate(files):
+                if not hasattr(file, "read"):
+                    raise HTTPException(400, "Geçersiz dosya yüklemesi.")
+                name = (file.filename or "").replace("\\", "/").split("/")[-1]
+                total += file.size or 0
+                if (file.size or 0) > MAX_FILE_BYTES:
+                    failed.append(f"{name}: Tek dosya sınırı 500 MB.")
+                    continue
+                if total > MAX_TOTAL_BYTES:
+                    raise HTTPException(413, "Toplam dosya sınırı 1 GB.")
+                target = Path(temporary) / f"{number}.upload"
+                digest = hashlib.sha256()
+                with target.open("wb") as output:
+                    while block := await file.read(1024 * 1024):
+                        if await request.is_disconnected():
+                            raise HTTPException(499, "Yükleme iptal edildi.")
+                        digest.update(block)
+                        await run_in_threadpool(output.write, block)
+                try:
+                    document, new = await run_in_threadpool(library.add_document, target, name, folder_id, digest.hexdigest())
+                except library.LibraryError as exc:
+                    failed.append(str(exc))
+                    continue
+                (added if new else existing).append(document)
+    result = {"added": added, "existing": existing, "failed": failed}
+    if index and (added or existing):
+        result["job_id"] = _start_library_index([d["id"] for d in added + existing])["id"]
+    return result
+
+
+@app.patch("/api/library/documents/{document_id}")
+def library_move(document_id: str, request: MoveRequest):
+    try:
+        return library.move_document(document_id, request.folder_id)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+
+
+@app.delete("/api/library/documents/{document_id}")
+def library_delete(document_id: str):
+    try:
+        library.delete_document(document_id)
+    except library.LibraryError as exc:
+        raise _library_error(exc)
+    return {"status": "ok"}
+
+
+@app.get("/api/library/stats")
+def library_stats():
+    return library.stats()
+
+
+@app.post("/api/library/index", status_code=202)
+def library_index(request: LibraryIndexRequest):
+    """Seçilen kütüphane belgelerinden çalışma seti oluşturur. Daha önce işlenenler yeniden işlenmez."""
+    job = _start_library_index(request.document_ids)
+    return {"job_id": job["id"], "documents": job["documents"]}
 
 
 @app.get("/api/jobs/{job_id}")

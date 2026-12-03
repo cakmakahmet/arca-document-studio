@@ -7,6 +7,8 @@ FILE_LIMIT = 500 * 1024 * 1024
 TOTAL_LIMIT = 1024 * 1024 * 1024
 HEAVY = threading.BoundedSemaphore(1)
 _UPLOADS = threading.BoundedSemaphore(1)
+# Dosya yükleyen uç noktalar: tek seferde bir yükleme, toplam gövde 1 GB ile sınırlı.
+UPLOAD_PATHS = ("/api/index", "/api/index/jobs", "/api/library/documents")
 
 
 class UploadGuard:
@@ -14,7 +16,7 @@ class UploadGuard:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] not in ("/api/index", "/api/index/jobs"):
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] not in UPLOAD_PATHS:
             return await self.app(scope, receive, send)
         if not _UPLOADS.acquire(blocking=False):
             return await JSONResponse({"detail": "Başka bir yükleme sürüyor; tamamlandıktan sonra yeniden deneyin."}, 429,
