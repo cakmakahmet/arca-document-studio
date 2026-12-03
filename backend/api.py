@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import logging
 import hashlib
+import os
 import sys
 from threading import RLock, Event
 from concurrent.futures import ThreadPoolExecutor
@@ -35,12 +36,15 @@ MAX_FILES = 20
 MAX_ACTIVE_SESSIONS = 2
 ALLOWED_EXTENSIONS = {"pdf", "docx", "txt", "md"}
 
-app = FastAPI(title="ARCA Document Studio", version="2.0.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="ARCA Document Studio", version="3.0.0", docs_url=None, redoc_url=None)
+# Geliştirme arayüzü ve eklenti kökenleri. Eklentinin kökeni ARCA_ADDIN_ORIGINS ile verilir (virgülle).
+_ORIGINS = ["http://localhost:4200", "http://127.0.0.1:4200"] + [
+    o.strip() for o in os.environ.get("ARCA_ADDIN_ORIGINS", "https://localhost:3000").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
+    allow_origins=_ORIGINS,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -805,6 +809,25 @@ def export_report(format: Literal["html", "pdf", "docx"], report: Report):
         raise HTTPException(422, str(exc))
     finally:
         HEAVY.release()
+
+
+# ---------- Eklenti köprüsü (v1) ----------
+from . import bridge  # noqa: E402  (yukarıdaki iç işlevleri kullanır)
+from fastapi.responses import JSONResponse  # noqa: E402
+
+app.include_router(bridge.router)
+
+
+@app.exception_handler(HTTPException)
+async def _http_error(request: Request, exc: HTTPException):
+    # v1 sözleşmesi: {"error": {"code", "message"}}; eski uç noktalar {"detail": ...} biçimini korur.
+    if request.url.path.startswith("/api/v1"):
+        if isinstance(exc.detail, dict) and "error" in exc.detail:
+            body = exc.detail
+        else:
+            body = {"error": {"code": f"http_{exc.status_code}", "message": str(exc.detail)}}
+        return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
 # Production: serve compiled Angular + PrimeNG files through the SAME FastAPI port.

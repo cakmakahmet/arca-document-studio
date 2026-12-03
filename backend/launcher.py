@@ -37,6 +37,38 @@ def show_error(message: str) -> None:
         print(message, file=sys.stderr)
 
 
+BRIDGE_PORT = int(os.environ.get("ARCA_BRIDGE_PORT", "47321"))
+
+
+def bridge_cert_dir() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "eklenti"
+
+
+def start_bridge(app):
+    """Eklentiler için sabit portlu dinleyici (aynı uygulama). Sertifika varsa HTTPS.
+
+    Port doluysa (başka bir ARCA açık) uygulama yine çalışır; yalnızca eklenti bağlanamaz."""
+    import uvicorn
+    certs = bridge_cert_dir()
+    tls = {}
+    if (certs / "cert.pem").is_file() and (certs / "key.pem").is_file():
+        tls = {"ssl_certfile": str(certs / "cert.pem"), "ssl_keyfile": str(certs / "key.pem")}
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        listener.bind(("127.0.0.1", BRIDGE_PORT))
+    except OSError:
+        listener.close()
+        logging.warning("Eklenti köprüsü başlatılamadı: %s portu kullanımda.", BRIDGE_PORT)
+        return None, None
+    listener.listen(256)
+    config = uvicorn.Config(app, host="127.0.0.1", log_config=None, access_log=False, loop="asyncio",
+                            http="h11", ws="none", timeout_graceful_shutdown=3, **tls)
+    server = uvicorn.Server(config)
+    Thread(target=lambda: server.run(sockets=[listener]), daemon=True, name="arca-bridge").start()
+    logging.info("Eklenti köprüsü: %s://127.0.0.1:%s/api/v1", "https" if tls else "http", BRIDGE_PORT)
+    return server, listener
+
+
 def run_application() -> None:
     import pystray
     from PIL import Image
@@ -66,6 +98,7 @@ def run_application() -> None:
     server = uvicorn.Server(config)
     thread = Thread(target=lambda: server.run(sockets=[listener]), daemon=True, name="arca-api")
     thread.start()
+    bridge_server, bridge_listener = start_bridge(app)
     stopped = Event()
 
     def open_browser():
@@ -114,8 +147,12 @@ def run_application() -> None:
         cancel_all_jobs()
         stopped.set()
         server.should_exit = True
+        if bridge_server is not None:
+            bridge_server.should_exit = True
         thread.join(timeout=4)
         listener.close()
+        if bridge_listener is not None:
+            bridge_listener.close()
         logging.info("Application stopped; API thread alive: %s", thread.is_alive())
 
 

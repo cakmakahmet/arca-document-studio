@@ -2,7 +2,13 @@
 
 > **Bu belge kimin için:** Word eklentisini (Office Add-in, görev bölmesi) geliştirecek ajan/geliştirici.
 > **Kapsam:** Yalnızca Word eklentisi. Masaüstü uygulaması ve yerel servis (arka uç) ayrı geliştirilir; eklenti onunla aşağıdaki **API sözleşmesi** üzerinden konuşur.
-> **Sürüm:** 1.0 · 2026-12-03
+> **Sürüm:** 1.1 · 2026-12-03
+
+> **Uygulama durumu (1.1):** §4'teki uç noktaların tamamı masaüstü tarafında uygulandı (`backend/bridge.py`, testler `backend/tests/test_bridge.py`). Sahte servis yerine doğrudan kullanılabilir:
+> - Geliştirmede: `python -m uvicorn backend.api:app --port 47321` → `http://127.0.0.1:47321/api/v1`.
+> - Paketli uygulamada: ARCA açılınca köprü `127.0.0.1:47321` portunda başlar (`ARCA_BRIDGE_PORT` ile değişir). `build/eklenti_sertifika.py` ile sertifika üretilmişse HTTPS, değilse HTTP.
+> - Eklentinin kökeni CORS için `ARCA_ADDIN_ORIGINS` (virgülle) ile verilir; varsayılan `https://localhost:3000`.
+> - Farklar: `POST /search` yanıtı ayrıca `search_id` döndürür (§4.7 Prompt bunu ister); `GET /library/folders` klasörsüz belgeler için `id: "diger"` döndürür; `POST /reports` yanıtında düzenlenebilir tam rapor `report` alanındadır ve `POST /api/reports/export/{pdf|docx|html}` ile çıktıya çevrilebilir.
 
 ---
 
