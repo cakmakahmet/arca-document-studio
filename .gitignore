@@ -46,3 +46,6 @@ degerlendirme/corpus/gold_gercek.json
 desktop-extension/build/
 desktop-extension/build-exe.log
 build/pyinstaller-work/
+
+# Yapay zekâlı sürüm: ortak anahtar dosyası asla depoya girmez
+arca-model.json

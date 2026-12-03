@@ -1,5 +1,7 @@
 # ARCA Doküman Stüdyosu
 
+> **Bu dal (`yapay-zeka`) yapay zekâlı sürümdür.** Durum ve sıradaki işler: [YAPAY_ZEKA_DEVAM.md](YAPAY_ZEKA_DEVAM.md). LLM'siz sürüm `main` dalındadır.
+
 ## v3 (güncel) — LLM'siz, yerel
 
 Belgeleri bu bilgisayarda saklar, seçilenleri indeksler ve içlerinde arama yapar. **Metin üretmez**; sonuçlar belgelerden birebir alıntıdır ve konumunu (belge, sayfa/madde) taşır.
