@@ -2,10 +2,12 @@
   "manifest_version": "0.3",
   "name": "arca-dokuman-studyosu",
   "display_name": "ARCA Doküman Stüdyosu",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Bilgisayarınızdaki ARCA belge kütüphanesinde arar; alıntıları belge ve konumuyla getirir, doğrular ve rapor blokları hazırlar.",
-  "long_description": "ARCA Doküman Stüdyosu masaüstü uygulamasının eklenti köprüsüne bağlanır. Arama ve indeksleme bu bilgisayarda yapılır; Claude'a yalnızca bulunan alıntılar gönderilir. Sohbet içinde belge seçici ve kaynak kartları gösterir. ARCA uygulamasının açık olması gerekir.",
-  "author": { "name": "ARCA Yazılım" },
+  "long_description": "ARCA Doküman Stüdyosu masaüstü uygulamasının eklenti köprüsüne bağlanır. Arama ve indeksleme bu bilgisayarda yapılır; Claude'a yalnızca bulunan alıntılar gönderilir. Sohbet içinde belge seçici ve kaynak kartları gösterir. ARCA kapalıysa eklenti onu arka planda (pencere açmadan) başlatır; bunun için ARCA'nın bu bilgisayarda bir kez açılmış olması ya da ayarlarda exe yolunun girilmesi yeterlidir.",
+  "author": {
+    "name": "ARCA Yazılım"
+  },
   "icon": "icon.png",
   "server": {
     "type": "binary",
@@ -14,16 +16,32 @@
       "command": "${__dirname}/server/arca-mcp.exe",
       "args": [],
       "env": {
-        "ARCA_URL": "${user_config.arca_url}"
+        "ARCA_URL": "${user_config.arca_url}",
+        "ARCA_EXE": "${user_config.arca_exe}"
       }
     }
   },
   "tools": [
-    { "name": "arca_kutuphane", "description": "Kütüphanedeki belgeleri listeler ve belge seçiciyi gösterir." },
-    { "name": "arca_calisma_seti_hazirla", "description": "Seçilen belgeleri aramaya hazırlar." },
-    { "name": "arca_ara", "description": "Hazırlanan belgelerde arar; birebir alıntı ve konum döndürür." },
-    { "name": "arca_dogrula", "description": "Alıntıların belgelerde birebir geçip geçmediğini kontrol eder." },
-    { "name": "arca_rapor", "description": "Kaynaklı rapor blokları hazırlar." }
+    {
+      "name": "arca_kutuphane",
+      "description": "Kütüphanedeki belgeleri listeler ve belge seçiciyi gösterir."
+    },
+    {
+      "name": "arca_calisma_seti_hazirla",
+      "description": "Seçilen belgeleri aramaya hazırlar."
+    },
+    {
+      "name": "arca_ara",
+      "description": "Hazırlanan belgelerde arar; birebir alıntı ve konum döndürür."
+    },
+    {
+      "name": "arca_dogrula",
+      "description": "Alıntıların belgelerde birebir geçip geçmediğini kontrol eder."
+    },
+    {
+      "name": "arca_rapor",
+      "description": "Kaynaklı rapor blokları hazırlar."
+    }
   ],
   "user_config": {
     "arca_url": {
@@ -32,12 +50,26 @@
       "description": "ARCA Doküman Stüdyosu açıkken eklenti köprüsünün adresi. Sertifika kurulduysa https kullanın.",
       "default": "http://127.0.0.1:47321/api/v1",
       "required": false
+    },
+    "arca_exe": {
+      "type": "file",
+      "title": "ARCA uygulaması (isteğe bağlı)",
+      "description": "ARCA_Document_Studio.exe dosyası. Boş bırakılırsa ARCA'nın son açılışta kaydettiği yol kullanılır; ARCA kapalıysa eklenti onu arka planda başlatır.",
+      "required": false
     }
   },
   "compatibility": {
     "claude_desktop": ">=0.10.0",
-    "platforms": ["win32"]
+    "platforms": [
+      "win32"
+    ]
   },
-  "keywords": ["belge", "arama", "kaynak", "türkçe", "yerel"],
+  "keywords": [
+    "belge",
+    "arama",
+    "kaynak",
+    "türkçe",
+    "yerel"
+  ],
   "license": "Proprietary"
 }

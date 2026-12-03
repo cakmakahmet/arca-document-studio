@@ -37,7 +37,47 @@ def show_error(message: str) -> None:
         print(message, file=sys.stderr)
 
 
+def _argument(name):
+    """--ad değer biçimindeki komut satırı ayarı (eklentinin başlatmasında ortam değişkeni aktarılamayabilir)."""
+    if name in sys.argv:
+        index = sys.argv.index(name)
+        if index + 1 < len(sys.argv):
+            return sys.argv[index + 1]
+    return None
+
+
+# Eklenti ARCA'yı bağımsız bir süreç olarak başlatırken köprü portunu ve veri klasörünü argümanla verir.
+if _argument("--kopru-portu"):
+    os.environ["ARCA_BRIDGE_PORT"] = _argument("--kopru-portu")
+if _argument("--veri-klasoru"):
+    os.environ["LOCALAPPDATA"] = _argument("--veri-klasoru")
+
 BRIDGE_PORT = int(os.environ.get("ARCA_BRIDGE_PORT", "47321"))
+BACKGROUND = "--arka-plan" in sys.argv  # eklentinin başlattığı açılış: tarayıcı açılmaz, yalnızca tepsi simgesi
+
+
+def state_file() -> Path:
+    """Çalışan örneğin adresleri ve exe yolu; eklenti ARCA'yı bulup başlatmak için okur."""
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "uygulama.json"
+
+
+def running_instance():
+    """Yanıt veren bir ARCA örneği varsa durum bilgisi, yoksa None."""
+    import json
+    try:
+        state = json.loads(state_file().read_text(encoding="utf-8"))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(state["ui_url"] + "api/health", timeout=1.5) as response:
+            return state if response.status == 200 else None
+    except Exception:
+        return None
+
+
+def write_state(ui_url: str, bridge_url: str | None) -> None:
+    import json
+    exe = sys.executable if getattr(sys, "frozen", False) else None
+    state_file().write_text(json.dumps({"pid": os.getpid(), "exe": exe, "ui_url": ui_url, "bridge_url": bridge_url},
+                                       ensure_ascii=False), encoding="utf-8")
 
 
 def bridge_cert_dir() -> Path:
@@ -78,6 +118,14 @@ def run_application() -> None:
 
     if not (frontend_directory() / "index.html").is_file():
         raise RuntimeError("Arayüz dosyaları eksik: EXE hazırlanırken Angular derlemesi dahil edilmemiş.")
+
+    # Tek örnek: ARCA zaten çalışıyorsa (ör. eklenti arka planda başlattıysa) ikinci kopya açılmaz.
+    existing = running_instance()
+    if existing:
+        logging.info("ARCA zaten çalışıyor (pid %s); mevcut örnek kullanılıyor.", existing.get("pid"))
+        if not BACKGROUND:
+            webbrowser.open(existing["ui_url"])
+        return
 
     validate_models()
     from backend.ocr_models import ocr_paths
@@ -129,7 +177,10 @@ def run_application() -> None:
                 with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=0.5) as response:
                     if response.status == 200:
                         logging.info("Local service ready: %s", url)
-                        open_browser()
+                        scheme = "https" if (bridge_cert_dir() / "cert.pem").is_file() else "http"
+                        write_state(url, f"{scheme}://127.0.0.1:{BRIDGE_PORT}/api/v1" if bridge_server else None)
+                        if not BACKGROUND:
+                            open_browser()
                         return
             except (urllib.error.URLError, TimeoutError, OSError):
                 stopped.wait(0.1)
@@ -153,6 +204,8 @@ def run_application() -> None:
         listener.close()
         if bridge_listener is not None:
             bridge_listener.close()
+        # Durum dosyası bilerek silinmez: eklenti exe yolunu oradan bulup ARCA'yı yeniden başlatır.
+        # Eski adres zararsızdır; running_instance() sağlık kontrolü yapar.
         logging.info("Application stopped; API thread alive: %s", thread.is_alive())
 
 

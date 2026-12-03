@@ -8,11 +8,11 @@ yalnızca bulunan alıntılar gider. Bu yüzden kurumunuzun Claude kullanım pol
 > bu eklenti ARCA masaüstü uygulamasının **kütüphanesine** bağlanır ve arayüz gösterir.
 
 ## Kurulum (kullanıcı)
-1. ARCA Doküman Stüdyosu v3'ü açın (sistem tepsisinde ARCA simgesi görünmeli). Eklenti köprüsü `127.0.0.1:47321`'de açılır.
+1. ARCA Doküman Stüdyosu v3'ü **bir kez** elle açın. Sonrasında ARCA kapalıyken eklenti onu kendisi, pencere açmadan arka planda başlatır (yalnızca tepside simge görünür). İsterseniz eklenti ayarlarında ARCA exe yolunu da verebilirsiniz.
 2. `arca-dokuman-studyosu.mcpb` dosyasına çift tıklayın ya da Claude Desktop → Ayarlar → Uzantılar → Gelişmiş → Uzantı yükle.
 3. Sohbette örneğin: “ARCA kütüphanemdeki belgeleri göster” → belgeleri seçip **Seçilenleri hazırla** → “kritik hatalara yanıt süresi ne?”
 
-Ayarlar: **ARCA köprü adresi** (varsayılan `http://127.0.0.1:47321/api/v1`). `build/eklenti_sertifika.py` ile sertifika kurduysanız `https://` kullanın.
+Ayarlar: **ARCA uygulaması** (isteğe bağlı exe yolu) ve **ARCA köprü adresi** (varsayılan `http://127.0.0.1:47321/api/v1`). `build/eklenti_sertifika.py` ile sertifika kurduysanız `https://` kullanın.
 
 ## Araçlar
 | Araç | Ne yapar | Arayüz |
@@ -37,6 +37,7 @@ npx @anthropic-ai/mcpb pack build/paket build/arca-dokuman-studyosu.mcpb
 ```
 
 ## Doğrulananlar ve sınırlar
+- Otomatik başlatma (`test_autostart.py`): yol bilinmiyorken anlaşılır hata, ayardaki yolla arka planda başlatma, tek örnek kuralı, ARCA kapatıldıktan sonra yeniden başlatma. ARCA, eklentiyi çalıştıran istemcinin iş nesnesinden bağımsız başlatılır; eklenti kapanınca ARCA çalışmaya devam eder.
 - Gerçek MCP istemcisiyle (stdio) hem `server.py` hem paketli `arca-mcp.exe` üzerinde: araç ve arayüz kaynakları, kütüphane → hazırla → ara → doğrula → rapor, Türkçe hata mesajı.
 - Arayüzler, Claude'un protokolünü taklit eden sahte bir host içinde gerçek veriyle çizildi; açık ve koyu tema, otomatik yükseklik.
 - **Claude Desktop içinde henüz denenmedi.** Belgeye göre yerel sunucuların arayüzü Claude Desktop'ta görünür; arayüzün kendi kaydettiği araçları Claude'un çağırması ise yalnızca uzak bağlayıcılarda vardır (burada kullanılmıyor).

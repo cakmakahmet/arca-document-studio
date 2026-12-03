@@ -18,7 +18,13 @@ from urllib.parse import urlparse
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-ARCA_URL = os.environ.get("ARCA_URL", "http://127.0.0.1:47321/api/v1").rstrip("/")
+def _setting(name: str, default: str = "") -> str:
+    """Kullanıcı ayarı; boş ya da çözülmemiş "${user_config...}" değeri varsayılana düşer."""
+    value = (os.environ.get(name) or "").strip().strip('"')
+    return default if not value or value.startswith("${") else value
+
+
+ARCA_URL = _setting("ARCA_URL", "http://127.0.0.1:47321/api/v1").rstrip("/")
 UI_MIME = "text/html;profile=mcp-app"
 UI_SELECTOR = "ui://arca/belge-secici.html"
 UI_SOURCES = "ui://arca/kaynaklar.html"
@@ -37,13 +43,93 @@ def _client() -> httpx.Client:
     return httpx.Client(base_url=ARCA_URL, timeout=120, trust_env=False, verify=verify)
 
 
-def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
+def _state_file() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "uygulama.json"
+
+
+def _find_exe() -> Path | None:
+    """ARCA exe yolu: önce kullanıcı ayarı, sonra ARCA'nın son açılışta yazdığı durum dosyası."""
+    import json
+    configured = _setting("ARCA_EXE")
+    if configured and Path(configured).is_file():
+        return Path(configured)
+    try:
+        exe = json.loads(_state_file().read_text(encoding="utf-8")).get("exe")
+        if exe and Path(exe).is_file():
+            return Path(exe)
+    except Exception:
+        pass
+    return None
+
+
+def _healthy() -> bool:
     try:
         with _client() as client:
-            response = client.request(method, path, **kwargs)
-    except httpx.ConnectError:
-        raise ValueError("ARCA Doküman Stüdyosu çalışmıyor ya da eklenti köprüsü kapalı. Uygulamayı açın "
-                         f"(sistem tepsisinde ARCA simgesi görünmeli) ve tekrar deneyin. Adres: {ARCA_URL}") from None
+            return client.get("/health", timeout=2).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def _spawn_independent(exe: Path) -> None:
+    """ARCA'yı eklentiden bağımsız başlatır; eklenti kapanınca ARCA çalışmaya devam eder.
+
+    Windows'ta MCP istemcileri sunucuyu bir iş nesnesinde (job object) çalıştırır ve kapanışta tüm alt
+    süreçleri sonlandırır. Önce iş nesnesinden ayrılma denenir; izin yoksa süreç WMI ile, istemciden
+    tamamen bağımsız oluşturulur. Bu yolda ortam aktarılmadığı için port ve veri klasörü argümanla verilir."""
+    import subprocess
+    port = str(urlparse(ARCA_URL).port or 47321)
+    args = [str(exe), "--arka-plan", "--kopru-portu", port]
+    if os.environ.get("LOCALAPPDATA"):
+        args += ["--veri-klasoru", os.environ["LOCALAPPDATA"]]
+    if os.name != "nt":
+        subprocess.Popen(args, cwd=str(exe.parent), start_new_session=True, close_fds=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB
+    try:
+        subprocess.Popen(args, cwd=str(exe.parent), close_fds=True,
+                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | breakaway,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    except OSError:
+        pass  # iş nesnesi ayrılmaya izin vermiyor
+    command_line = subprocess.list2cmdline(args).replace("'", "''")
+    folder = str(exe.parent).replace("'", "''")
+    script = (f"$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments "
+              f"@{{CommandLine='{command_line}'; CurrentDirectory='{folder}'}}; exit $r.ReturnValue")
+    done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+                          capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+    if done.returncode != 0:
+        raise ValueError("ARCA Doküman Stüdyosu başlatılamadı. Uygulamayı elle açıp tekrar deneyin.")
+
+
+def _autostart() -> None:
+    """ARCA kapalıysa arka planda (tarayıcı açmadan) başlatır ve hazır olmasını bekler."""
+    import subprocess
+    exe = _find_exe()
+    if exe is None:
+        raise ValueError("ARCA Doküman Stüdyosu çalışmıyor ve exe yolu bilinmiyor. Uygulamayı bir kez elle açın "
+                         "(sonraki seferlerde eklenti kendisi başlatır) ya da eklenti ayarlarında ARCA exe yolunu girin.")
+    _spawn_independent(exe)
+    started = time.time()
+    while time.time() - started < 90:
+        if _healthy():
+            return
+        time.sleep(0.5)
+    raise ValueError("ARCA Doküman Stüdyosu başlatıldı ama 90 saniyede hazır olmadı. Uygulamayı elle açıp tekrar deneyin.")
+
+
+def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
+    for attempt in (1, 2):
+        try:
+            with _client() as client:
+                response = client.request(method, path, **kwargs)
+            break
+        except httpx.ConnectError:
+            if attempt == 2:
+                raise ValueError("ARCA Doküman Stüdyosu'na bağlanılamadı. Uygulamayı açıp tekrar deneyin. "
+                                 f"Adres: {ARCA_URL}") from None
+            _autostart()  # kapalıysa arka planda başlat, sonra bir kez daha dene
     if response.status_code >= 400:
         try:
             message = response.json()["error"]["message"]
