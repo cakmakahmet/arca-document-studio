@@ -1,5 +1,23 @@
 # ARCA Doküman Stüdyosu
 
+## Windows uygulamasını indir
+
+**[⬇ Windows x64 uygulamasını indir — v3.0.0](https://github.com/cakmakahmet/arca-document-studio/releases/download/v3.0.0/ARCA_Document_Studio_AI_Windows_x64.zip)**
+
+[Sürüm sayfası ve SHA256 doğrulaması](https://github.com/cakmakahmet/arca-document-studio/releases/tag/v3.0.0) · [Yapay zekâlı sürümün kullanım rehberi](https://github.com/cakmakahmet/arca-document-studio/blob/yapay-zeka/README.md)
+
+1. ZIP dosyasının **tamamını** bir klasöre çıkarın.
+2. İçindeki `ARCA_Document_Studio_AI/ARCA_Document_Studio.exe` dosyasını çift tıklayın.
+3. Belgelerinizi ekleyip kullanmaya başlayın. Yapay zekâ cevabı için **Ayarlar → Anahtar al ve ekle** ekranından kendi Groq veya Gemini anahtarınızı ekleyin.
+
+Python, Node.js veya Tesseract kurulumu gerekmez. `_internal` klasörünü EXE'nin yanında tutun. Paket ortak API anahtarı içermez; kaynak arama ve OCR anahtarsız çalışır.
+
+**Depo özel:** indirmek için depoya erişimi olan GitHub hesabıyla giriş yapmanız gerekir. Ana sayfanın sağındaki **Releases** bölümünden de sürüme ulaşabilirsiniz.
+
+Bu indirme **yapay zekâlı sürümdür**; kaynakları `yapay-zeka` dalındadır. Aşağıdaki teknik notlar `main` dalındaki ayrı LLM'siz sürüme aittir.
+
+---
+
 ## v3 (güncel) — LLM'siz, yerel
 
 Belgeleri bu bilgisayarda saklar, seçilenleri indeksler ve içlerinde arama yapar. **Metin üretmez**; sonuçlar belgelerden birebir alıntıdır ve konumunu (belge, sayfa/madde) taşır.
