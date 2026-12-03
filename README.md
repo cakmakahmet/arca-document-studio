@@ -1,112 +1,93 @@
-# ARCA Doküman Stüdyosu
+# ARCA Doküman Stüdyosu — Yapay Zekâlı Sürüm
 
-## Windows uygulamasını indir
+PDF, DOCX, TXT ve Markdown belgelerinizi bir kütüphanede toplayın, kaynaklarıyla arayın ve bulunan alıntılardan yapay zekâya cevap yazdırın. Arama ve OCR bilgisayarınızda çalışır; **Soru sor** özelliği bulut API'si kullanır.
 
-**[⬇ Windows x64 uygulamasını indir — v3.0.0](https://github.com/cakmakahmet/arca-document-studio/releases/download/v3.0.0/ARCA_Document_Studio_AI_Windows_x64.zip)**
+## İndir ve çalıştır
 
-[Sürüm sayfası ve SHA256 doğrulaması](https://github.com/cakmakahmet/arca-document-studio/releases/tag/v3.0.0) · [Yapay zekâlı sürümün kullanım rehberi](https://github.com/cakmakahmet/arca-document-studio/blob/yapay-zeka/README.md)
+**[Windows x64 uygulamasını indir](https://github.com/cakmakahmet/arca-document-studio/releases/download/v3.0.0/ARCA_Document_Studio_AI_Windows_x64.zip)** · [v3.0.0 sürüm sayfası](https://github.com/cakmakahmet/arca-document-studio/releases/tag/v3.0.0)
 
 1. ZIP dosyasının **tamamını** bir klasöre çıkarın.
-2. İçindeki `ARCA_Document_Studio_AI/ARCA_Document_Studio.exe` dosyasını çift tıklayın.
-3. Belgelerinizi ekleyip kullanmaya başlayın. Yapay zekâ cevabı için **Ayarlar → Anahtar al ve ekle** ekranından kendi Groq veya Gemini anahtarınızı ekleyin.
+2. `ARCA_Document_Studio_AI/ARCA_Document_Studio.exe` dosyasını çift tıklayın.
+3. Açılan tarayıcıda **Kütüphane** ekranından belgelerinizi ekleyin.
+4. **Analiz** ekranında çalışacağınız belgeleri seçin ve aramaya başlayın.
 
-Python, Node.js veya Tesseract kurulumu gerekmez. `_internal` klasörünü EXE'nin yanında tutun. Paket ortak API anahtarı içermez; kaynak arama ve OCR anahtarsız çalışır.
+Python, Node.js veya Tesseract kurmanız gerekmez. `_internal` klasörünü EXE'nin yanında tutun; yalnızca EXE'yi başka yere kopyalamayın. Depo özel olduğu için indirmek için depoya erişimi olan GitHub hesabınızla giriş yapmanız gerekir.
 
-**Depo özel:** indirmek için depoya erişimi olan GitHub hesabıyla giriş yapmanız gerekir. Ana sayfanın sağındaki **Releases** bölümünden de sürüme ulaşabilirsiniz.
+Tarayıcı sekmesini kapatmak uygulamayı kapatmaz. Tamamen çıkmak için sistem tepsisindeki ARCA simgesinden **Kapat** seçeneğini kullanın. **Uygulamayı Aç** seçeneği arayüzü yeniden açar.
 
-Bu indirme **yapay zekâlı sürümdür**; kaynakları `yapay-zeka` dalındadır. Aşağıdaki teknik notlar `main` dalındaki ayrı LLM'siz sürüme aittir.
+Release ekindeki `.zip.sha256` dosyası ZIP'in doğrulama değerini içerir. Windows'ta `Get-FileHash` ile hesapladığınız SHA256 değerini bu dosyadaki değerle karşılaştırabilirsiniz. Paket içinde kullanım notu ve anahtar rehberi de bulunur.
 
----
+## Yapay zekâyı etkinleştirme
 
-## v3 (güncel) — LLM'siz, yerel
+Bu sürümün paketinde ortak API anahtarı bulunmaz. Kaynak arama ve OCR'yi anahtar eklemeden kullanabilirsiniz. Bulut cevabı almak için internet bağlantısı ve kendi sağlayıcı anahtarınız gerekir.
 
-Belgeleri bu bilgisayarda saklar, seçilenleri indeksler ve içlerinde arama yapar. **Metin üretmez**; sonuçlar belgelerden birebir alıntıdır ve konumunu (belge, sayfa/madde) taşır.
+1. **Ayarlar → Anahtar al ve ekle** ekranını açın.
+2. Uygulamadaki rehberi izleyerek [Groq](https://console.groq.com/keys) veya [Google Gemini](https://aistudio.google.com/apikey) anahtarınızı alın.
+3. Anahtarı ilgili kutuya yapıştırıp **Kaydet ve dene** düğmesine basın.
+4. **Analiz → Soru sor** ekranından sorunuzla devam edin.
 
-- **Arayüz:** Genel Bakış (kütüphane istatistikleri), Kütüphane (klasörler, raf/liste, sürükle-bırak), Analiz (Belgede ara · Öne çıkanlar · Rapor · Prompt hazırla), Yardım/ilk açılış rehberi.
-- **Kütüphane:** `%LOCALAPPDATA%\ARCA\DocumentStudio-NoLLM\library\` (indeks önbelleğinden ayrı). Yalnızca analiz için seçilen belgeler indekslenir.
-- **Raporlar:** Yönetici Özeti / Teknik İnceleme / Karar ve Aksiyon Notu; PDF, Word (.docx), HTML.
-- **Word girdisi:** başlık stilleri bölüm yapısına, tablolar yerinde; TXT/DOCX'te BÖLÜM/MADDE/GÜNDEM başlıkları bölüm olur.
-- **Eklenti köprüsü:** `127.0.0.1:47321/api/v1` — sözleşme `docs/ARCA_Word_Eklentisi_Tasarim.md`.
-- **Ölçüm:** `degerlendirme/` (LLM hakemi yok; `run_eval.py --taban` ile gerileme kontrolü).
+Varsayılan sıra **Groq → Gemini** şeklindedir; Ayarlar ekranından değiştirilebilir. Kota, bağlantı veya sağlayıcı hatasında ARCA sıradaki kullanılabilir sağlayıcıyı dener. Hiçbiri cevap veremezse belgelerde bulunan alıntıları gösterir. Ortak anahtar ayrıca sağlanmışsa kişisel anahtar, aynı sağlayıcının ortak anahtarından önce kullanılır. Kişisel anahtar Windows DPAPI ile bu bilgisayarda şifrelenerek saklanır.
 
-**Geliştirme:** `python -m venv .venv` → `.venv\Scripts\pip install -r backend/requirements.txt pytest httpx` → `.venv\Scripts\python -m pytest backend/tests`. Arayüz: `cd frontend && npm ci && npx ng build`. Çalıştırma: `.venv\Scripts\python -m uvicorn backend.api:app --port 8765`.
+## Neler yapabilirsiniz?
 
-**Paket:** `.venv\Scripts\pip install pyinstaller pystray` → `npx ng build` → `.venv\Scripts\python -m PyInstaller --noconfirm --distpath dist --workpath build/pyinstaller-work build/ARCA_Document_Studio.spec` → duman testi `build/smoke_v3.py`. E5 modeli (`embedding-assets/model.onnx`) depoda yok; paket sözcüksel aramayla çalışır ve derleme bunu uyarı olarak yazar.
+| Ekran | Kullanım |
+|---|---|
+| Kütüphane | Belgeleri ekleyin, klasörlerde düzenleyin ve analiz için seçin. |
+| Belgede ara | İlgili alıntıları belge adı ve sayfa/paragraf konumuyla bulun. |
+| Soru sor | Bulunan alıntılardan kaynak numaralı bir yapay zekâ cevabı alın. |
+| Öne çıkanlar | Belgelerden seçilen önemli cümleleri inceleyin. |
+| Rapor | Kaynaklı raporu düzenleyin; PDF, Word veya HTML olarak dışa aktarın. |
+| Prompt hazırla | Seçtiğiniz kaynaklardan başka bir yapay zekâya aktarabileceğiniz istem hazırlayın. |
 
----
+Yapay zekâ cevabının yanındaki **Kopyala** düğmesi kaynakları da kopyalar. **Rapora ekle**, cevabı yapay zekâ kimliği, kaynakları ve kontrol uyarılarıyla rapora taşır.
 
-## Geçmiş sürüm notları (v1/v2; güncel değildir)
+Cümlelerde yeşil işaret kaynakla örtüşmeyi, turuncu işaret zayıf dayanağı, kırmızı işaret alıntılarda bulunmayan bilgiyi gösterir. Bu denetim kelime ve sayı karşılaştırmasına dayanır; anlamın doğruluğunu garanti etmez. Özellikle uyarılı cümleleri kullanmadan önce asıl belgeden kontrol edin.
 
-Angular 20 + PrimeNG 20 Aura arayüzü, ARCA logosu ve mavi tema korunmuştur. FastAPI motoru PDF/DOCX/TXT/MD belgelerini yerel OCR ile okuyup kalıcı indeksler ve kaynaklı arama yapar. Qwen3 4B Q4_K_M, bu kaynaklar üzerinde Türkçe yanıt, özet ve rapor üretir. Harici AI API'si kullanılmaz.
+## Gizlilik ve yerel veriler
 
-## Son kullanıcı
+- Belge arama, OCR ve indeksleme yerelde çalışır. Bu işlemler bulut modeli gerektirmez.
+- **Soru sor** kullanıldığında sorunuz, ilgili alıntılar ve alıntıların belge adı/konumu sağlayıcıya gönderilir. Alıntı bağlamı yaklaşık en fazla **6.000 karakterdir**; soruyla aynı anda belgenin tamamı gönderilmez.
+- Google'ın ücretsiz katmanında gönderilen içerik ürün geliştirmede kullanılabilir. Gizli veya kişisel veri içeren belgeler için bulut özelliğini kullanmadan önce sağlayıcının koşullarını değerlendirin. Özelliği **Ayarlar** ekranından kapatabilirsiniz.
+- Anahtarlarınızı kaynak koduna, sohbetlere veya GitHub'a koymayın. `arca-model.json` depoya dahil edilmez.
 
-Windows 10/11 x64 dağıtımı `dist/ARCA_Document_Studio_Windows_x64.zip` içindedir. ZIP'in tamamını çıkarıp `ARCA_Document_Studio/ARCA_Document_Studio.exe` dosyasını açın; `_internal` klasörü aynı yerde kalmalıdır. Kaynak klasörünün kökündeki eski EXE bu paket değildir.
+Uygulamanın veri, kütüphane ve logları `%LOCALAPPDATA%\ARCA\DocumentStudio-AI` altında tutulur. Arayüz yalnızca `127.0.0.1` üzerinde açılır. Eklenti köprüsünün varsayılan adresi `127.0.0.1:47322/api/v1` şeklindedir.
 
-13 Ekim 2026 yerel dağıtımı: ZIP 2.676.856.188 bayt, SHA256 `a6c6e51b1395c73e0e45a563270552063bc8de44a3b863ecc7f0b40b6d1c90de`. Paketlenmiş EXE ile OCR, indeksleme, kaynak arama ve kısa Türkçe Qwen yanıtı doğrulandı. Temiz Windows 10/11 kurulumunda ayrıca kabul testi yapılmadı. Model işlemleri sırasında yalnızca model süreci 4,67–5,04 GB RAM kullandı; işletim sistemi ve diğer uygulamalar için alan bırakmak üzere 16 GB RAM önerilir. `dist/ARCA_Document_Studio` klasörü önceki çalışan sürüme ait olabilir; güncel dağıtım için ZIP'i kullanın.
+Yayımlanan v3.0.0 uygulaması Groq ve Gemini API’leri üzerinden LLM kullanır; bilgisayara üretken model kurulmaz. Yayımlanan uygulamanın kaynak kodu `yapay-zeka` dalındadır. `main` dalındaki kod önceki sürüme aittir. Bu yayın için ayrı bir Claude Desktop eklentisi hazırlanmadı.
 
-EXE'ye çift tıklayın. Uygulama, yalnızca `127.0.0.1` üzerinde boş bir portta tek FastAPI servisi başlatır; servis hazır olduğunda varsayılan tarayıcıda Angular arayüzünü açar. Sistem tepsisindeki ARCA simgesinden **Uygulamayı Aç** veya **Kapat** seçilir. Tarayıcı sekmesini kapatmak uygulamadan çıkmaz.
+## Doğrulama ve sınırlar
 
-Python, Node.js, Tesseract, Ollama, LM Studio veya llama.cpp kurulumu ve internet bağlantısı son kullanıcıda gerekmez: Python çalışma zamanı, arayüz, OCR ve Qwen3 4B GGUF + CPU motoru paket içindedir. Loglar `%LOCALAPPDATA%\ARCA\DocumentStudio\app.log` konumundadır.
+v3.0.0 için Angular üretim derlemesi ve **78 sunucu testi** geçti; bunlara gerçek çevrimdışı OCR testi dahildir. Paketli Windows EXE'sinde açılış, arayüz dosyaları, belge yükleme, indeksleme, kaynak arama, Word çıktısı, model ayarları, alıntılara geri dönüş ve rapordaki yapay zekâ/kaynak işaretleri doğrulandı. Dağıtım ZIP'inin bütünlüğü ve Defender taraması geçti.
 
-## Kullanım ve sınırlar
+Gerçek Groq/Gemini çağrısı (API anahtarı sağlanmadı), tasarımla görsel karşılaştırma ve temiz Windows 10/11 makinesinde çalıştırma henüz doğrulanmadı. EXE dijital olarak imzalanmadı.
 
-1. En fazla 20 PDF, DOCX, TXT veya MD seçin (dosya başına 500 MB, toplam 1 GB).
-2. Belgeleri indeksleyin. OCR uyarılarını ve başarısız belgeleri kontrol edin.
-3. Belge Arama'da ilgili kaynakları bulun; belge ve sayfa/paragraf atıflarını inceleyin.
-4. Yapay Zekâ Asistanı'nda belgelerden kaynaklı yanıt alın veya Genel Sohbet'i kullanın. Belge Özetleme ve Rapor Oluşturucu da indekslenmiş kaynaklarla çalışır.
+Paket E5 `model.onnx` dosyasını içermez; arama mevcut sözcüksel motoru kullanır. OCR düşük kaliteli taramalarda, el yazısında veya karmaşık tablolarda hata yapabilir. İşleme uyarılarını ve kaynak konumlarını kontrol edin. DOCX belgelerinde sayfa yerine paragraf konumu kullanılabilir.
 
-Metinler SQLite içinde, TF-IDF matrisleri bellek eşlemeli dosyalarda `%LOCALAPPDATA%/ARCA/DocumentStudio/data` altında kalıcı tutulur. Aynı isim ve içerikteki belgeler yeniden OCR işlemine girmez. Son seçim açılışta geri yüklenir; yeniden indeksleme yapılmaz. Temizle yalnızca çalışma seçimini kapatır, belge önbelleğini silmez. Önbelleği kaldırmak için uygulama kapalıyken yalnızca bu `data` klasörünü silin (diğer ARCA dosyalarını silmeyin). Testlerde `ARCA_DATA_DIR` ile ayrı konum kullanılır.
+## Geliştirme ve paketleme
 
-Yerel Tesseract 5.4, `tur+eng` ile taranmış PDF metnini tanır. Normal metin katmanlı sayfalar OCR'ye girmez. Karma sayfalarda büyük görsellerin metinle kaplanıp kaplanmadığına bakılır; mevcut aranabilir taramalarda yeniden OCR'den kaçınılır. Bu bir geometrik sezgiseldir; sıra dışı sayfa düzenlerinde eksik veya gereksiz OCR olabilir. Sayfa numaraları korunur. OCR düşük kaliteli taramalarda, el yazısında ve karmaşık tablolarda hata yapabilir; %100 doğruluk garantisi yoktur. DOCX için sayfa yerine paragraf konumu kullanılır.
-
-## V2 özet, rapor ve performans
-
-Belge Özetleme, indekslenmiş parçaların tümünü bölümler halinde yerel modelle işler ve uzun belgelerde aşamalı olarak birleştirir. Kısa/orta/ayrıntılı seçenekleri, kaynak konumları, birebir kanıt ve sayı denetimi bulunur. Denetim, anlamın kesin doğruluğunu veya mevzuatın güncelliğini garanti etmez. Okunamayan sayfalar özet kapsamına girmez.
-
-### Bölüm bazlı genel özet
-
-“Kitabın genel özeti”, “belgenin tamamını özetle”, “bölüm bölüm özetle” gibi istekler tek sorguya en çok benzeyen parçalarla yanıtlanmaz. `backend/coverage.py` belge yapısını sırasıyla PDF yer imlerinden, İçindekiler sayfasından (basılı sayfa numarası ile PDF sayfası arasındaki kayma sayfa üst/alt satırlarındaki numaralardan hesaplanır), tekrarlanan sayfa üst/alt başlıklarından, “BÖLÜM n / Chapter n / #” başlıklarından veya bunlar yoksa eşit sayfa aralıklarından çıkarır. Notlar, Sözlük, Dizin, Kaynakça, Teşekkür gibi yardımcı bölümler ve künye/içindekiler sayfaları özet dışında tutulur. Her içerik bölümünden en az bir, büyük bölümlerden daha fazla parça, bölüm içine yayılarak seçilir; temsil gücü indeksin mevcut E5 vektörleriyle (E5 yoksa TF-IDF) ölçülür. BM25/E5 arama sırası değişmez. Prompt Oluşturucu bu modu istekten otomatik tanır veya “Belgenin tamamını kapsa” seçeneğiyle zorlanır; prompt, belge yapısını ve her bölümün alıntılarını ayrı başlıklarla verir. Belge Özetleme de cümleleri aynı bölüm kotalarıyla seçer. Görev şablonu kelime sınırıyla seçilir; “farklı” gibi kelimeler artık karşılaştırma görevi açmaz.
-
-### Kapsamlı özet ve Hibrit Özet Paketi
-
-Belge Özetleme yapay zekâ kullanmaz; belgenin kendi cümlelerini seçer. Bölüm metni sayfa üst/alt başlıklarından, parça örtüşmelerinden ve satır sonunda bölünmüş kelimelerden arındırılarak yeniden kurulur; kitabın kendi alt başlıkları bulunur. Her bölüm ve alt başlıktan, o kısmı en iyi temsil eden cümleler okuma sırasıyla seçilir. Anekdot, soru, geçiş cümleleri ile şekil/kutu yazısıyla karışmış cümleler geri planda kalır. Çıktıda ana fikirler, belge ve bölüm anahtar kavramları, bölüm/alt başlık düzeninde kaynaklı cümleler yer alır. "Kapsamlı" uzunluk yaklaşık 3.200 kelimedir.
-
-Hibrit Özet Paketi, harici bir yapay zekâya kullanıcının kendisinin yapıştıracağı hazır promptlar üretir; uygulama hiçbir yere metin göndermez. "Tek prompt" seçeneği belge yapısını, kapsamlı özetin kaynak cümlelerini ve bölüm içine yayılmış ek metin parçalarını seçilen boyuta (30 / 60 / 150 bin karakter) sığdırır. "Bölüm bölüm paket" her bölümün temizlenmiş tam metnini ayrı promptlarda verir ve bölüm özetlerini birleştiren son bir prompt ekler. Promptlar dışarıya yapıştırıldığında belge metni o servise aktarılır; gizli belgelerde kurum kurallarına uyulmalıdır.
-
-Metin çıkarma artık yumuşak tireyle bölünmüş kelimeleri birleştirir. Bu nedenle daha önce indekslenmiş bir dosya yeniden yüklendiğinde bir kez yeniden işlenir (taranmış belgelerde OCR tekrarlanır).
-
-Rapor Oluşturucu üç şablon sunar. Yerel model kaynaklı rapor bölümleri hazırlar; başlıklar ve metinler düzenlenebilir, kullanıcı değerlendirmeleri ayrı işaretlenir. Boş alanlar çıktıya alınmaz. Önizleme ve PDF aynı rapor verisinden üretilir. PDF mevcut PyMuPDF ile üretilir.
-
-Tek ağır işlem çalışır. Yükleme parça parça diske yazılır; PDF sayfaları sırayla işlenir. Büyük yükleme sürerken önceki indeks aranabilir. OCR, indeksleme ve model işleri için ilerleme ve iptal vardır. Model gerektiğinde yüklenir, boşta bekleme sonrasında kapatılır. Varsayılan CPU ayarları 4096 context ve işlemciye göre en fazla 4 iş parçacığıdır; gelişmiş ayarlar yalnızca ortam değişkenleriyle değiştirilebilir. Gerçek kısa Türkçe inference testinde model sürecinin en yüksek bellek kullanımı 4,67 GB, soğuk başlatma dahil süre 16,6 saniyeydi; daha uzun gerçek özet testinde 5,04 GB ve 398 saniye ölçüldü. Diğer uygulama ve işletim sistemi belleği bu değerlere dahil değildir.
-
-Varsayılan model Qwen3 4B olarak kalır. Geliştirme karşılaştırması için `ARCA_LLM_VARIANT=0.6b` ve `ARCA_LLM_MODEL_PATH=<yerel Qwen3-0.6B-Q4_K_M.gguf dosyası>` ayarlanabilir. Bu seçenek yalnızca resmî SHA256 değerine uyan yerel dosyayı kabul eder; model otomatik indirilmez. Mevcut Windows dağıtımı 0.6B dosyasını içermez ve bu karşılaştırma kapsamında yeniden paketlenmedi.
-
-Yükleme boyutu işlenebilir metin miktarıyla aynı değildir: seçim başına 24 milyon çıkarılmış karakter / 24.000 parça sınırı vardır. DOCX açılmış XML toplamı 100 MB, TXT/MD dosyası 24 MB ile sınırlıdır. DOCX XML ayrıştırma ve ilk TF-IDF oluşturma hâlâ RAM kullanır; her donanımda sabit bellek üst sınırı garanti edilmez. Büyük yüklemelerde multipart geçici dosyaları ve işleme dosyaları birlikte yaklaşık iki kat dosya boyutu kadar disk, ayrıca indeks/OCR alanı gerektirebilir. Kaynak dosyalar kalıcı kopyalanmaz; çıkarılan metin ve indeks saklanır. Önbellek için otomatik disk kotası yoktur.
-
-## Geliştirme ve Windows build
-
-Derleme bilgisayarında Python 3.12 x64, Node.js 22 LTS/npm ve Tesseract gerekir. Tesseract varsayılan yolu `C:\Program Files\Tesseract-OCR`; farklı kurulum için `TESSERACT_BUILD_DIR` ortam değişkenini ayarlayın. `ocr-assets/tessdata` altında `tur.traineddata`, `eng.traineddata`, `osd.traineddata` bulunmalıdır.
+Hazır Windows paketini kullanmak için bu bölüm gerekmez. Kaynak geliştirmesinde Windows, Python **3.12 x64** ve Node.js **22**/npm kullanılır. Bu sürümün kaynakları `yapay-zeka` dalındadır.
 
 ```powershell
-py -3.12 -m venv .build-venv
-.\.build-venv\Scripts\python.exe -m pip install -r backend/requirements.txt pytest httpx "pyinstaller>=6.10,<7"
-.\.build-venv\Scripts\python.exe build/prepare_ocr.py
-# Qwen3 4B GGUF ve resmî llama.cpp Windows CPU ZIP'ini derleme aşamasında doğrular/kopyalar.
-.\.build-venv\Scripts\python.exe build/prepare_llm.py --offline --model <Qwen3-4B-Q4_K_M.gguf-yolu> --runtime-archive <llama-cpu-zip-yolu>
-# Frontend değiştiyse frontend klasöründe npm ci ve npm run build.
-.\.build-venv\Scripts\python.exe -m pytest backend/tests/test_ocr.py -q
-.\.build-venv\Scripts\python.exe build/make_icon.py
-.\.build-venv\Scripts\python.exe -m PyInstaller --noconfirm --clean build/ARCA_Document_Studio.spec
-.\.build-venv\Scripts\python.exe build/package_windows.py --smoke
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt pytest "pyinstaller>=6.10,<7"
+cd frontend
+npm ci
+npm run build
+cd ..
 ```
 
-Tam akış `build\build_exe_windows.bat`; başarılı mevcut Angular çıktısını yeniden kullanmak için `build\build_exe_windows.bat --reuse-web`. Güncelliğinden emin olmadığınız frontend çıktısını yeniden kullanmayın.
+Geliştirmede depo kökünde `.venv\Scripts\python.exe -m uvicorn backend.api:app --host 127.0.0.1 --port 8000`, ayrı terminalde `frontend` altında `npm start` çalıştırılır. Arayüz `http://127.0.0.1:4200` adresindedir; `/api` istekleri 8000 portuna gider. Yayımlanan EXE bu iki sunucuyu ayrı başlatmayı gerektirmez.
 
-`prepare_ocr.py`, Tesseract EXE'sini ve kurulum yanındaki DLL'leri `ocr-assets/runtime` altına kopyalar. Dil modelleri dahil dosyaların SHA256 manifestini oluşturur, dil listesini kontrol eder ve gerçek OCR çalıştırır. PyInstaller bu dizini onedir _internal klasörüne alır. Çalışma zamanında yalnızca paket içindeki mutlak yollar kullanılır; PATH veya kurulu Tesseract aranmaz. OCR işlemleri konsol açmadan, 90 saniye sayfa zaman aşımıyla çalışır. Kullanıcının belgeleri Tesseract'a bellekte PNG olarak aktarılır.
+**Derleme varlıkları Git'te yoktur.** OCR için derleme bilgisayarında Tesseract ve `ocr-assets/tessdata` altında `tur`, `eng`, `osd` dil dosyaları gerekir. `build/prepare_ocr.py` kurulu EXE/DLL/lisans dosyalarını kopyalayıp doğrular. Varsayılan Tesseract yolu `C:\Program Files\Tesseract-OCR`; farklı yol için `TESSERACT_BUILD_DIR` ayarlanır. PyInstaller ayrıca `embedding-assets/manifest.json` bekler; yalnız sözcüksel arama paketinde UTF-8 kodlu `{}` manifesti kullanılabilir. İsteğe bağlı `build/prepare_embeddings.py` indirme yapmaz; `ARCA_E5_DIR` konumundaki mevcut tam E5 dosya setini kopyalar.
 
-`smoke_exe.py` gerçek EXE'yi sınırlı PATH ile başlatır; web/API/logo, yükleme, gerçek OCR, kaynak arama ve kapanışı kontrol eder. `build/smoke-*/result.json` raporu üretir. Temiz Windows 10/11 sanal makine testi ayrıca gereklidir.
+Varlıklar ve güncel Angular çıktısı hazırken depo kökünde:
 
-Geliştirmede `python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000` ve frontend klasöründe `npm start` kullanılabilir. Bu iki-terminal biçimi son kullanıcı EXE kullanımından ayrıdır.
+```powershell
+.\.venv\Scripts\python.exe build/prepare_ocr.py
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+.\.venv\Scripts\python.exe build/make_icon.py
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm build/ARCA_Document_Studio.spec
+.\.venv\Scripts\python.exe build/smoke_v3.py dist/ARCA_Document_Studio_AI/ARCA_Document_Studio.exe
+.\.venv\Scripts\python.exe build/package_windows.py
+```
 
-Paketleyici güncel Angular çıktısı gerektirir. `package_windows.py`, EXE/_internal için SHA256 manifesti üretir, Defender özel taramasında açıkça “found no threats” sonucu gelmezse ZIP üretimini durdurur; ZIP içeriği ve hashleri tekrar doğrulanır. Yerel temiz tarama başka bilgisayarlarda veya Google Drive üzerinde kabul garantisi değildir.
+Çıktı `dist/ARCA_Document_Studio_AI_Windows_x64.zip` ve `.zip.sha256` dosyasıdır. Paketleyici Defender'ın temiz tarama sonucunu, varlık hashlerini ve ZIP içeriğini doğrular. Testleri yalıtılmış veriyle çalıştırın; kullanıcının açık uygulamasını veya kütüphanesini değiştirmeyin. Teknik notlar: [YAPAY_ZEKA_DEVAM.md](YAPAY_ZEKA_DEVAM.md) · [DOGRULAMA_AI.txt](DOGRULAMA_AI.txt).
