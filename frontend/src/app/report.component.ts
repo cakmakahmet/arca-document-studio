@@ -55,6 +55,7 @@ const TYPES = [
                     <div class="row meta">
                       @if (it.source) { <span class="xs muted">{{ it.source }} · {{ it.location }}</span> }
                       @if (it.when) { <span class="badge new">{{ it.when }}</span> }
+                      @if (it.value) { <span class="badge new">{{ it.value }}</span> }
                       @if (it.origin === 'source' && it.text !== it.original) {
                         <span class="badge warn">Düzenlendi</span>
                         <button type="button" class="btn ghost sm" (click)="it.text = it.original; dirty()">Özgün hâline dön</button>

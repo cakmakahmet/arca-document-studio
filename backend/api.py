@@ -21,7 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Literal
 from .summarizer import summarize
-from .reports import Report, create_report, render_html, render_pdf
+from .reports import Report, create_report, render_docx, render_html, render_pdf
 
 from .rag_core import RetrievalIndex, extract_chunks, make_prompt, detect_intent, PROMPT_RULES, ProcessingCancelled, MAX_EXTRACTED_CHARS, MAX_CHUNKS
 from . import coverage
@@ -765,13 +765,17 @@ def prepare_prompt(request: PromptRequest):
     return {'prompt': prompt, 'omitted_count': len(results) - len(included)}
 
 
+EXPORT_TYPES = {"html": "text/html; charset=utf-8", "pdf": "application/pdf",
+                "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+
+
 @app.post("/api/reports/export/{format}")
-def export_report(format: Literal["html", "pdf"], report: Report):
+def export_report(format: Literal["html", "pdf", "docx"], report: Report):
     if not HEAVY.acquire(blocking=False):
         raise HTTPException(429, "Başka bir ağır işlem sürüyor; tamamlanmasını bekleyin.")
     try:
-        data = render_html(report) if format == "html" else render_pdf(report)
-        return Response(data, media_type="text/html; charset=utf-8" if format == "html" else "application/pdf",
+        data = {"html": render_html, "pdf": render_pdf, "docx": render_docx}[format](report)
+        return Response(data, media_type=EXPORT_TYPES[format],
                         headers={"Content-Disposition": f'attachment; filename="ARCA_Rapor.{format}"'})
     except ValueError as exc:
         raise HTTPException(422, str(exc))
