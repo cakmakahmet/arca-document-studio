@@ -41,3 +41,8 @@ build/defender-*
 degerlendirme/sonuclar/
 degerlendirme/corpus/gold_gercek.json
 
+
+# Claude Desktop eklentisi derleme çıktıları
+desktop-extension/build/
+desktop-extension/build-exe.log
+build/pyinstaller-work/

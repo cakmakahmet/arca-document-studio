@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCA belge seçici</title>
+<style>
+  :root { --bg:#fff; --text:#0F172A; --muted:#5B6474; --border:#E3E6EB; --soft:#F5F7FA; --accent:#1D4ED8; --accent-soft:#E8EEFC; --ok:#166534; --ok-bg:#E7F6EC; --idle:#334155; --idle-bg:#EEF1F5; --warn:#7C4A03; --warn-bg:#FEF6E7; --bad:#B91C1C; }
+  .dark { --bg:#1f1f1e; --text:#F1F5F9; --muted:#A8B0BC; --border:#3a3a38; --soft:#2a2a28; --accent:#7AA2FF; --accent-soft:#25324d; --ok:#86EFAC; --ok-bg:#163322; --idle:#CBD5E1; --idle-bg:#30363f; --warn:#FCD34D; --warn-bg:#3a2f12; --bad:#FCA5A5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  header { display: flex; flex-direction: column; gap: 2px; }
+  header strong { font-size: 15px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input[type=search] { flex: 1 1 200px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+  .chip { min-height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; font-weight: 500; font-size: 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 340px; overflow-y: auto; }
+  li label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; border-radius: 8px; background: var(--soft); cursor: pointer; }
+  li label.on { outline: 1px solid var(--accent); background: var(--accent-soft); }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); flex: 0 0 auto; }
+  .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9px; white-space: nowrap; }
+  .ok { background: var(--ok-bg); color: var(--ok); } .idle { background: var(--idle-bg); color: var(--idle); } .warnb { background: var(--warn-bg); color: var(--warn); }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .grow { flex: 1 1 200px; font-size: 12px; color: var(--muted); }
+  button.primary { min-height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font-family: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  .msg { font-size: 13px; border-radius: 8px; padding: 8px 10px; }
+  .msg.info { background: var(--accent-soft); } .msg.err { background: var(--warn-bg); color: var(--warn); }
+  code { font: 12px Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>ARCA · Hangi belgelerde arama yapılsın?</strong>
+    <span class="muted">Seçtiğiniz belgeler bir kez hazırlanır (indekslenir); sonraki aramalar beklemeden yapılır.</span></header>
+  <div class="row"><input id="q" type="search" placeholder="Belge adıyla ara" aria-label="Belge adıyla ara"></div>
+  <div class="row" id="chips" role="group" aria-label="Klasöre göre süz"></div>
+  <ul id="list"><li class="muted">Kütüphane yükleniyor…</li></ul>
+  <div id="msg"></div>
+  <footer><span class="grow" id="summary">Belge seçin.</span><button class="primary" id="go" disabled>Seçilenleri hazırla</button></footer>
+</main>
+<script>
+const pending = new Map(); const handlers = {}; let nextId = 1;
+window.addEventListener('message', (event) => {
+  const d = event.data;
+  if (!d || d.jsonrpc !== '2.0') return;
+  if (d.id !== undefined && !d.method && pending.has(d.id)) {
+    const p = pending.get(d.id); pending.delete(d.id);
+    d.error ? p.reject(new Error(d.error.message || 'hata')) : p.resolve(d.result);
+    return;
+  }
+  if (d.method === 'ui/resource-teardown' && d.id !== undefined) { window.parent.postMessage({ jsonrpc: '2.0', id: d.id, result: {} }, '*'); return; }
+  if (d.method && handlers[d.method]) handlers[d.method](d.params || {});
+});
+function request(method, params, timeout = 15000) {
+  const id = nextId++;
+  window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    setTimeout(() => { if (pending.has(id)) { pending.delete(id); reject(new Error('zaman aşımı')); } }, timeout);
+  });
+}
+function notify(method, params) { window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*'); }
+function resize() { const box = document.querySelector('main').getBoundingClientRect(); notify('ui/notifications/size-changed', { width: Math.ceil(box.width), height: Math.ceil(box.height) }); }
+function applyTheme(ctx) {
+  const dark = ctx && ctx.theme ? ctx.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', dark);
+}
+async function start() {
+  const params = { protocolVersion: '2026-01-26', appInfo: { name: 'ARCA belge seçici', version: '1.0.0' },
+                   clientInfo: { name: 'ARCA belge seçici', version: '1.0.0' }, appCapabilities: {}, capabilities: {} };
+  let result = null;
+  try { result = await request('ui/initialize', params); }
+  catch (e) { try { result = await request('initialize', params); } catch (_) { } }
+  applyTheme(result && result.hostContext);
+  notify('ui/notifications/initialized', {});
+  resize();
+}
+handlers['ui/notifications/host-context-changed'] = (ctx) => applyTheme(ctx);
+
+const state = { docs: [], folders: [], folder: 'all', q: '', picked: new Set(), busy: false };
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function visible() {
+  const q = state.q.toLocaleLowerCase('tr-TR');
+  return state.docs.filter((d) => (state.folder === 'all' || (state.folder === 'diger' ? !d.folder_id : d.folder_id === state.folder))
+    && (!q || d.name.toLocaleLowerCase('tr-TR').includes(q)));
+}
+function render() {
+  document.getElementById('chips').innerHTML = [`<button class="chip" data-f="all" aria-pressed="${state.folder === 'all'}">Tümü</button>`]
+    .concat(state.folders.filter((f) => f.count).map((f) => `<button class="chip" data-f="${esc(f.id)}" aria-pressed="${state.folder === f.id}">${esc(f.name)}</button>`)).join('');
+  const list = visible();
+  document.getElementById('list').innerHTML = list.length ? list.map((d) => {
+    const on = state.picked.has(d.id);
+    const status = d.state === 'searchable' ? '<span class="badge ok">Aranabilir</span>'
+      : on ? '<span class="badge idle">İlk kez indekslenecek</span>' : '<span class="badge idle">İndekslenmedi</span>';
+    const warn = d.warnings && d.warnings.length ? `<span class="badge warnb" title="${esc(d.warnings.join(' · '))}">Uyarı</span>` : '';
+    return `<li><label class="${on ? 'on' : ''}"><input type="checkbox" data-id="${esc(d.id)}" ${on ? 'checked' : ''}><span class="name" title="${esc(d.name)}">${esc(d.name)}</span>${status}${warn}</label></li>`;
+  }).join('') : '<li class="muted">Bu görünümde belge yok. Belge eklemek için ARCA uygulamasındaki Kütüphane bölümünü kullanın.</li>';
+  const picked = state.docs.filter((d) => state.picked.has(d.id));
+  const fresh = picked.filter((d) => d.state !== 'searchable').length;
+  document.getElementById('summary').textContent = !picked.length ? 'Belge seçin.'
+    : picked.length > 20 ? 'Bir seferde en fazla 20 belge seçin.'
+    : `${picked.length} belge seçildi` + (fresh ? ` · ${fresh}'i ilk kez indekslenecek` : ' · hepsi aranabilir');
+  const go = document.getElementById('go');
+  go.disabled = !picked.length || picked.length > 20 || state.busy;
+  go.textContent = state.busy ? 'Hazırlanıyor…' : 'Seçilenleri hazırla';
+  resize();
+}
+function message(text, kind) { document.getElementById('msg').innerHTML = text ? `<p class="msg ${kind}">${text}</p>` : ''; resize(); }
+
+document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+document.getElementById('chips').addEventListener('click', (e) => { const f = e.target.closest('[data-f]'); if (f) { state.folder = f.dataset.f; render(); } });
+document.getElementById('list').addEventListener('change', (e) => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  e.target.checked ? state.picked.add(id) : state.picked.delete(id); render();
+});
+document.getElementById('go').addEventListener('click', async () => {
+  const ids = [...state.picked];
+  const names = state.docs.filter((d) => state.picked.has(d.id)).map((d) => d.name);
+  state.busy = true; render(); message('Belgeler hazırlanıyor. İlk kez kullanılan belgeler bir kez okunup dizinleniyor…', 'info');
+  try {
+    const result = await request('tools/call', { name: 'arca_calisma_seti_hazirla', arguments: { document_ids: ids } }, 900000);
+    if (result && result.isError) throw new Error((result.content && result.content[0] && result.content[0].text) || 'Hazırlanamadı');
+    const data = result.structuredContent || {};
+    const text = `ARCA çalışma seti hazır (workset_id: ${data.workset_id}). Belgeler: ${names.join(', ')}. Bu belgelerde arama yapabilirsin.`;
+    try { await request('ui/update-model-context', { content: [{ type: 'text', text }] }); } catch (_) { }
+    try { await request('ui/message', { role: 'user', content: { type: 'text', text: `Seçtiğim ${names.length} belge hazır (çalışma seti ${data.workset_id}). Ne aramamı istediğimi soruyorum.` } }); } catch (_) { }
+    message(`✓ ${names.length} belge aramaya hazır. Sohbette ne aradığınızı yazın.`, 'info');
+  } catch (e) {
+    // Arayüzden araç çağrısı desteklenmiyorsa: kullanıcı Claude'a yazar, Claude aynı aracı çağırır.
+    message(`Arayüzden hazırlanamadı (${esc(e.message)}). Claude'a şunu yazabilirsiniz: <code>Şu belgeleri hazırla: ${esc(names.join(', '))}</code>`, 'err');
+  } finally { state.busy = false; render(); }
+});
+
+handlers['ui/notifications/tool-result'] = (params) => {
+  if (params.isError) { message(esc((params.content && params.content[0] && params.content[0].text) || 'Kütüphane okunamadı.'), 'err'); return; }
+  const data = params.structuredContent || {};
+  state.docs = data.documents || []; state.folders = data.folders || []; render();
+};
+start();
+</script>
+</body>
+</html>
