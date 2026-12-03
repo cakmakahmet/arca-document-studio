@@ -19,7 +19,7 @@ import webbrowser
 
 
 def setup_logging() -> None:
-    base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM"
+    base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-AI"
     base.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         handlers=[RotatingFileHandler(base / "app.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")],
@@ -52,13 +52,13 @@ if _argument("--kopru-portu"):
 if _argument("--veri-klasoru"):
     os.environ["LOCALAPPDATA"] = _argument("--veri-klasoru")
 
-BRIDGE_PORT = int(os.environ.get("ARCA_BRIDGE_PORT", "47321"))
+BRIDGE_PORT = int(os.environ.get("ARCA_BRIDGE_PORT", "47322"))
 BACKGROUND = "--arka-plan" in sys.argv  # eklentinin başlattığı açılış: tarayıcı açılmaz, yalnızca tepsi simgesi
 
 
 def state_file() -> Path:
     """Çalışan örneğin adresleri ve exe yolu; eklenti ARCA'yı bulup başlatmak için okur."""
-    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "uygulama.json"
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-AI" / "uygulama.json"
 
 
 def running_instance():
@@ -81,7 +81,7 @@ def write_state(ui_url: str, bridge_url: str | None) -> None:
 
 
 def bridge_cert_dir() -> Path:
-    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "eklenti"
+    return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-AI" / "eklenti"
 
 
 def start_bridge(app):
@@ -163,7 +163,7 @@ def run_application() -> None:
         pystray.MenuItem("Uygulamayı Aç", lambda icon, item: open_browser(), default=True),
         pystray.MenuItem("Kapat", quit_application),
     )
-    icon = pystray.Icon("ARCA Document Studio NoLLM", tray_image, "ARCA Document Studio · LLM'siz", menu)
+    icon = pystray.Icon("ARCA Document Studio AI", tray_image, "ARCA Doküman Stüdyosu · Yapay zekâlı", menu)
 
     def open_when_ready():
         # A machine-wide proxy must never intercept the loopback health check.

@@ -45,7 +45,7 @@ def main():
     prior_windows = tray_windows()
     process = subprocess.Popen([str(exe)], cwd=sandbox, env=env,
                                creationflags=subprocess.CREATE_NO_WINDOW)
-    log = sandbox / 'ARCA/DocumentStudio-NoLLM/app.log'
+    log = sandbox / 'ARCA/DocumentStudio-AI/app.log'
     report = {'exe': str(exe), 'log': str(log)}
     try:
         for _ in range(180):

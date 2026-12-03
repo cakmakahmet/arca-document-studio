@@ -44,4 +44,4 @@ exe = EXE(pyz, a.scripts, [], name="ARCA_Document_Studio", exclude_binaries=True
           debug=False, strip=False, upx=False, console=False,
           icon=str(root / "build/arca.ico"))
 distribution = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False,
-                       name="ARCA_Document_Studio_NoLLM_Hybrid")
+                       name="ARCA_Document_Studio_AI")

@@ -74,7 +74,7 @@ class SearchRequest(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": app.version, "engine": "Yerel kaynak araması", "mode": "LLM'siz"}
+    return {"status": "ok", "version": app.version, "engine": "Yerel kaynak araması", "mode": "Yapay zekâlı"}
 
 
 

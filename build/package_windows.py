@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-PACKAGE = Path(os.environ.get('ARCA_PACKAGE_DIR', str(ROOT / 'dist/ARCA_Document_Studio_NoLLM_Hybrid'))).resolve()
+PACKAGE = Path(os.environ.get('ARCA_PACKAGE_DIR', str(ROOT / 'dist/ARCA_Document_Studio_AI'))).resolve()
 
 
 def digest(path):

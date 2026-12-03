@@ -16,7 +16,7 @@ SCHEMA = "v2-tesseract-2-" + sklearn.__version__
 
 
 def data_dir():
-    root = Path(os.environ.get("ARCA_NO_LLM_DATA_DIR", str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA/DocumentStudio-NoLLM/data")))
+    root = Path(os.environ.get("ARCA_NO_LLM_DATA_DIR", str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA/DocumentStudio-AI/data")))
     path = root / SCHEMA
     path.mkdir(parents=True, exist_ok=True)
     return path

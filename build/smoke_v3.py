@@ -17,7 +17,7 @@ import uuid
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist/ARCA_Document_Studio_NoLLM_Hybrid/ARCA_Document_Studio.exe"
+EXE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist/ARCA_Document_Studio_AI/ARCA_Document_Studio.exe"
 DOC = ("MADDE 4 – HİZMET SEVİYESİ\nKritik hatalara iki saat içinde yanıt verilir ve dört saat içinde geçici çözüm sunulur.\n"
        "MADDE 5 – GİZLİLİK\nTaraflar ticari bilgileri gizli tutmakla yükümlüdür.\n").encode()
 
@@ -30,12 +30,12 @@ def port_free(port):
 def main():
     sandbox = ROOT / "build" / ("smoke-" + uuid.uuid4().hex[:8])
     sandbox.mkdir()
-    bridge_port = 47321 if port_free(47321) else 47398
+    bridge_port = 47322 if port_free(47322) else 47398
     env = os.environ.copy()
     env.update(LOCALAPPDATA=str(sandbox), TEMP=str(sandbox), TMP=str(sandbox), ARCA_BRIDGE_PORT=str(bridge_port),
                BROWSER="cmd.exe /c rem %s")  # webbrowser.open bir pencere açmasın
     process = subprocess.Popen([str(EXE)], cwd=sandbox, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
-    log = sandbox / "ARCA/DocumentStudio-NoLLM/app.log"
+    log = sandbox / "ARCA/DocumentStudio-AI/app.log"
     report = {"exe": str(EXE), "sandbox": str(sandbox)}
     try:
         started = time.time()

@@ -132,12 +132,31 @@ def test_ayarlar_anahtari_aciga_vermez_ve_sirayi_degistirir(setup):
     assert "kurulum_anahtari" not in json.dumps(settings)
     updated = client.put("/api/model/settings", json={"order": ["gemini", "groq"],
                                                       "providers": {"groq": {"key": "gsk_kullanici_9999"}}}).json()
-    assert [p["id"] for p in updated["providers"]] == ["gemini", "groq"]
+    # Kişisel anahtar önce, aynı sağlayıcının ortak anahtarı hemen ardından denenir.
+    assert [p["id"] for p in updated["providers"]] == ["gemini", "groq", "groq-ortak"]
     groq = next(p for p in updated["providers"] if p["id"] == "groq")
     assert groq["key_origin"] == "kullanici" and groq["key_hint"] == "…9999"
     stored = (model_api._settings_path()).read_text(encoding="utf-8")
     assert "gsk_kullanici_9999" not in stored  # Windows'ta DPAPI ile şifreli
     assert client.put("/api/model/settings", json={"providers": {"groq": {"base_url": "http://kotu"}}}).status_code == 422
+
+
+def test_kisisel_anahtarin_kotasi_dolunca_ortak_anahtara_gecilir(setup, monkeypatch):
+    client, network, _ = setup
+    client.put("/api/model/settings", json={"providers": {"groq": {"key": "gsk_kisisel_1111"}}})
+    replies = {"Bearer gsk_kisisel_1111": httpx.Response(429, headers={"retry-after": "7200"}),
+               "Bearer gsk_kurulum_anahtari_1234": ok()}
+    seen = []
+
+    def handler(request):
+        seen.append(request.headers["authorization"])
+        return replies.get(request.headers["authorization"], httpx.Response(500))
+
+    monkeypatch.setattr(model_api, "transport", httpx.MockTransport(handler))
+    sid = session_id(client)
+    data = client.post("/api/ask", json={"session_id": sid, "question": "kritik hatalara yanıt süresi"}).json()
+    assert seen == ["Bearer gsk_kisisel_1111", "Bearer gsk_kurulum_anahtari_1234"]
+    assert data["provider"] == "Groq (ortak anahtar)"
 
 
 def test_model_bulunamazsa_listeden_secilir(setup):

@@ -4,8 +4,9 @@
   ulaşılamayan sağlayıcı kendiliğinden atlanır; bekleme süresi bitince yeniden sıraya girer.
 - Modele yalnızca aramada bulunan alıntılar ve soru gider; belgenin tamamı gönderilmez.
 - Cevabın her cümlesi alıntılarla karşılaştırılır: dayanaklı / zayıf / kaynaksız.
-- Anahtarlar Windows'ta DPAPI ile (yalnızca bu kullanıcı çözebilir) saklanır. Kurulumu yapan kişi
-  anahtarları exe'nin yanındaki arca-model.json dosyasıyla da verebilir; kullanıcı hiçbir şey girmez.
+- Anahtar iki yerden gelir: kurulumla gelen ortak anahtar (exe'nin yanındaki arca-model.json; kullanıcı
+  hiçbir şey girmeden çalışır) ve kullanıcının kendi anahtarı (Ayarlar; DPAPI ile saklanır). Kişisel anahtar
+  önce denenir, kotası dolunca ortak anahtara geçilir.
 """
 from __future__ import annotations
 
@@ -145,12 +146,17 @@ def providers() -> tuple[bool, list[Provider]]:
     result = []
     for pid in order:
         base, prov, mine = defaults[pid], provisioned.get(pid, {}), saved.get("providers", {}).get(pid, {})
-        key, origin = reveal_key(mine.get("key", "")), "kullanici"
-        if not key and prov.get("key"):
-            key, origin = str(prov["key"]).strip(), "kurulum"
-        result.append(Provider(pid, base["name"], (mine.get("base_url") or prov.get("base_url") or base["base_url"]).rstrip("/"),
-                               mine.get("model") or prov.get("model") or base["model"], key, origin if key else "",
-                               list(base.get("prefer", []))))
+        url = (mine.get("base_url") or prov.get("base_url") or base["base_url"]).rstrip("/")
+        model, prefer = mine.get("model") or prov.get("model") or base["model"], list(base.get("prefer", []))
+        own, shared = reveal_key(mine.get("key", "")), str(prov.get("key") or "").strip()
+        # Kişisel anahtar önce denenir; kotası dolunca kurulumla gelen ortak anahtara geçilir (ayrı kota).
+        if own:
+            result.append(Provider(pid, base["name"], url, model, own, "kullanici", prefer))
+        if shared and shared != own:
+            result.append(Provider(f"{pid}-ortak" if own else pid, base["name"] + (" (ortak anahtar)" if own else ""),
+                                   url, model, shared, "kurulum", prefer))
+        if not own and not shared:
+            result.append(Provider(pid, base["name"], url, model, "", "", prefer))
     enabled = saved.get("enabled")
     if enabled is None:  # hiç ayarlanmadıysa: anahtar varsa açık
         enabled = any(p.key for p in result)
@@ -179,8 +185,9 @@ def save_settings(enabled: bool | None, order: list[str] | None, changes: dict[s
                     entry[field] = value
                 else:
                     entry.pop(field, None)
-        _discovered.pop(pid, None)
-        _blocked.pop(pid, None)
+        for key in (pid, f"{pid}-ortak"):
+            _discovered.pop(key, None)
+            _blocked.pop(key, None)
     path = _settings_path()
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")
 
