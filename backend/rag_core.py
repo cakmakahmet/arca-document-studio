@@ -81,8 +81,37 @@ def split_text(text: str, size: int = MAX_CHUNK_CHARS, overlap: int = CHUNK_OVER
     return parts
 
 
+# Sayfasız belgelerde (TXT/MD/DOCX) yapı başlıkları: (düzey, desen). Düzey 1 bölüm, düzey 2 madde/alt başlık.
+# Word başlık stilleri metne "#", "##" önekiyle taşınır (bkz. _docx_paragraphs).
+_ORDINALS = ("BİRİNCİ|İKİNCİ|ÜÇÜNCÜ|DÖRDÜNCÜ|BEŞİNCİ|ALTINCI|YEDİNCİ|SEKİZİNCİ|DOKUZUNCU|ONUNCU|"
+             "Birinci|İkinci|Üçüncü|Dördüncü|Beşinci|Altıncı|Yedinci|Sekizinci|Dokuzuncu|Onuncu")
+HEADING_RULES = (
+    (1, re.compile(r"^#\s+\S")),
+    (2, re.compile(r"^#{2,4}\s+\S")),
+    (1, re.compile(r"^(?:BÖLÜM|Bölüm|KISIM|Kısım|CHAPTER|Chapter|PART|Part)\s+(?:\d{1,3}|[IVXLC]{1,6})(?![\w'’])[^,;]{0,80}$")),
+    (1, re.compile(rf"^(?:{_ORDINALS})\s+(?:BÖLÜM|Bölüm|KISIM|Kısım)\s*$")),
+    (2, re.compile(r"^(?:MADDE|Madde|GÜNDEM|Gündem|ARTICLE|Article)\s+\d{1,3}(?:/[A-Z])?\s*[–—:\-.]")),
+    (2, re.compile(r"^\d{1,2}(?:\.\d{1,2})*\.?\s+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ ,&/\-]{2,80}$")),
+)
+
+
+def heading_level(line: str) -> int:
+    """0: başlık değil; 1: bölüm düzeyi; 2: madde/alt başlık düzeyi."""
+    line = line.strip()
+    if not line or len(line) > 400:
+        return 0
+    for level, pattern in HEADING_RULES:
+        if pattern.match(line):
+            return level
+    return 0
+
+
 def _numbered_groups(items: list[str], prefix: str, max_size: int = 3600):
-    """Group paragraphs/lines; retain their original numbering."""
+    """Group paragraphs/lines; retain their original numbering.
+
+    A structural heading starts a new group, so that a section boundary in a
+    document without pages can fall on a chunk boundary (sections are detected
+    per chunk)."""
     pieces: list[str] = []
     from_index = 1
     current_len = 0
@@ -92,7 +121,7 @@ def _numbered_groups(items: list[str], prefix: str, max_size: int = 3600):
         if not value:
             continue
         numbered = f"[{prefix} {index}] {value}"
-        if pieces and current_len + len(numbered) + 1 > max_size:
+        if pieces and (current_len + len(numbered) + 1 > max_size or heading_level(value)):
             yield (from_index, last_index, "\n".join(pieces))
             pieces = []
             current_len = 0
@@ -103,6 +132,48 @@ def _numbered_groups(items: list[str], prefix: str, max_size: int = 3600):
         last_index = index
     if pieces:
         yield (from_index, last_index, "\n".join(pieces))
+
+
+def _docx_heading_level(paragraph) -> int:
+    """Word başlık stili ya da anahat düzeyi: 0 = gövde metni."""
+    style = paragraph.style
+    while style is not None:
+        name = (style.name or "").casefold()
+        if name in ("title", "konu başlığı", "başlık"):
+            return 1
+        match = re.match(r"(?:heading|başlık)\s*(\d)$", name)
+        if match:
+            return int(match.group(1))
+        style = style.base_style
+    level = paragraph._p.find(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}outlineLvl")
+    if level is not None:
+        value = level.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val")
+        if value is not None and value.isdigit() and int(value) < 9:
+            return int(value) + 1
+    return 0
+
+
+def _docx_paragraphs(document) -> list[str]:
+    """Gövdeyi okuma sırasıyla verir: başlıklar '#' önekiyle, tablolar yerinde satır satır."""
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    namespace = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    lines = []
+    for element in document.element.body.iterchildren():
+        if element.tag == namespace + "p":
+            paragraph = Paragraph(element, document)
+            text = paragraph.text
+            level = _docx_heading_level(paragraph) if text.strip() else 0
+            # Belge başlığı (Title) yapı başlığı değildir; düz metin olarak kalır.
+            lines.append(("#" * min(level, 3) + " " + text.strip()) if level and paragraph.style.name.casefold() != "title" else text)
+        elif element.tag == namespace + "tbl":
+            for row in Table(element, document).rows:
+                cells = []
+                for cell in row.cells:  # birleştirilmiş hücreler tekrar etmesin
+                    if not cells or cell.text != cells[-1]:
+                        cells.append(cell.text)
+                lines.append(" | ".join(cells))
+    return lines
 
 
 def extract_chunks(filename: str, content: bytes | Path, progress=None, cancelled=None) -> tuple[list[Chunk], list[str]]:
@@ -187,11 +258,8 @@ def extract_chunks(filename: str, content: bytes | Path, progress=None, cancelle
             if sum(info.file_size for info in archive.infolist() if info.filename.endswith('.xml')) > 100 * 1024 * 1024:
                 raise ValueError("DOCX açılmış XML içeriği 100 MB sınırını aşıyor; belgeyi bölün.")
         document = Document(str(content) if isinstance(content, Path) else BytesIO(content))
-        paragraphs = [p.text for p in document.paragraphs]
-        # Text of tables is indexed as well; DOCX page numbers are not reliable.
-        for table in document.tables:
-            for row in table.rows:
-                paragraphs.append(" | ".join(cell.text for cell in row.cells))
+        # DOCX page numbers are not reliable; paragraphs and table rows are numbered in reading order.
+        paragraphs = _docx_paragraphs(document)
         for first, last, group_text in _numbered_groups(paragraphs, "Paragraf"):
             for part in split_text(group_text):
                 append(f"Paragraf {first}–{last}", part)

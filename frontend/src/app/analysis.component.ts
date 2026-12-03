@@ -11,7 +11,8 @@ type Tab = 'search' | 'highlights' | 'report' | 'prompt';
 const CHATTY = /\b(özetle|özet çıkar|yaz(ar mısın|ın)?|e-?posta|mail|anlat|merhaba|nasılsın|yorumla|çevir)\b/i;
 
 export function cleanText(text: string): string {
-  return text.replace(/\[(?:Satır|Paragraf|Sayfa)[^\]]*\]\s*/g, '').trim();
+  // Konum işaretleri ve Word başlık stillerinden gelen "#" önekleri gösterilmez.
+  return text.replace(/\[(?:Satır|Paragraf|Sayfa)[^\]]*\]\s*/g, '').replace(/^#{1,4}\s+/gm, '').trim();
 }
 
 @Component({

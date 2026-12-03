@@ -15,6 +15,8 @@ import re
 
 import numpy as np
 
+from .rag_core import heading_level
+
 MAX_SECTIONS = 24
 EXCERPT_CHARS = 1700  # Typical prompt block of one indexed chunk.
 MIN_EXCERPT_CHARS = 600
@@ -269,29 +271,45 @@ def _display_title(line):
     return text or line.strip()
 
 
+def _heading_title(line, following):
+    title = line.lstrip('#').strip()
+    bare = re.sub(r'\W+$', '', title)
+    # "BÖLÜM 3" ya da "BİRİNCİ BÖLÜM" tek başına duruyorsa altındaki ad satırı başlığa eklenir.
+    if (CHAPTER_LABEL.fullmatch(bare) or re.fullmatch(r'\w+\s+(?:BÖLÜM|Bölüm|KISIM|Kısım)', bare)) \
+            and following and len(following) <= 70 and not heading_level(following):
+        title = f'{title} — {following}'
+    if len(title) > 90:  # gövde metniyle aynı satırdaki madde: yalnızca etiketi
+        match = re.match(r'^(.{3,60}?\s[–—:\-]\s*(?:\([0-9]+\))?)', title)
+        title = (match.group(1).rstrip(' –—:-(') if match else title[:60]) + '…'
+    return title
+
+
 def _from_headings(units):
-    boundaries, seen = [], set()
+    """Başlık satırlarından bölüm sınırları. Bölüm düzeyi (1) yeterliyse o, değilse madde düzeyi (2)."""
+    found: dict[int, list] = {1: [], 2: []}
+    seen = set()
     for unit in units:
         for index, line in enumerate(unit.lines):
-            for pattern in HEADINGS:
-                match = pattern.match(line)
-                if not match:
-                    continue
-                title = match.group(1) if match.groups() else line
-                following = unit.lines[index + 1] if index + 1 < len(unit.lines) else ''
-                if CHAPTER_LABEL.fullmatch(line) and following and len(following) <= 70:
-                    title = f'{line} — {following}'  # "BÖLÜM 3" followed by its name.
-                key = title_key(line)
-                if key not in seen:
-                    seen.add(key)
-                    boundaries.append((unit.number, title.strip()))
-                break
-    if len(boundaries) < 2:
-        return None
+            level = heading_level(line)
+            if not level and any(pattern.match(line) for pattern in HEADINGS):
+                level = 1
+            if not level:
+                continue
+            key = (level, title_key(line))
+            if key in seen:
+                continue
+            seen.add(key)
+            following = unit.lines[index + 1] if index + 1 < len(unit.lines) else ''
+            found[level].append((unit.number, _heading_title(line, following)))
     first, last = units[0].number, units[-1].number
-    if (boundaries[-1][0] - boundaries[0][0]) < .3 * max(1, last - first):
-        return None  # Headings clustered in one place (e.g. inside endnotes).
-    return boundaries
+    for level in (1, 2):
+        boundaries = found[level]
+        if len(boundaries) < 2:
+            continue
+        if (boundaries[-1][0] - boundaries[0][0]) < .3 * max(1, last - first):
+            continue  # Headings clustered in one place (e.g. inside endnotes).
+        return boundaries
+    return None
 
 
 def _from_windows(units, paged):

@@ -127,7 +127,9 @@ def save_embeddings(model, values):
                        ((model, key, vector.tobytes()) for key, vector in values))
 
 
-EXTRACTION_VERSION = "2"  # 2: words split by a soft hyphen at a line end are rejoined.
+# 2: words split by a soft hyphen at a line end are rejoined.
+# 3: TXT/DOCX chunks start at structural headings; DOCX heading styles and tables kept in reading order.
+EXTRACTION_VERSION = "3"
 
 
 def document_key(name, content_hash):

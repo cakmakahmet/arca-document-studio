@@ -492,9 +492,11 @@ def search(request: SearchRequest):
         return {"prompt": "", "sources": [], "matched_count": 0, "weak_match": False, "omitted_count": 0}
     prompt, included = (make_prompt(request.question, results, request.context_limit)
                         if request.prepare_prompt else ('', results))
+    sections = _section_titles(session)
     sources = [
         {"source": item.chunk.source, "location": item.chunk.location,
-         "text": item.chunk.text, "score": round(item.score, 4), "number": i, 'ordinal': item.chunk.ordinal}
+         "text": item.chunk.text, "score": round(item.score, 4), "number": i, 'ordinal': item.chunk.ordinal,
+         **({"section": sections[(item.chunk.source, item.chunk.ordinal)]} if (item.chunk.source, item.chunk.ordinal) in sections else {})}
         for i, item in enumerate(included, start=1)
     ]
     return {
@@ -516,6 +518,28 @@ def _structure(session, names):
         outlines = storage.load_outlines(keys) if keys else {}
         structure = session.structures[key] = coverage.analyse(session.index, key, outlines)
     return structure
+
+
+def _section_titles(session):
+    """(belge, parça sırası) → bölüm adı; arama sonuçlarında konumu anlaşılır kılar.
+
+    Yalnızca gerçek başlıklardan (yer imi, içindekiler, başlık satırları) gelen bölümler
+    kullanılır; eşit sayfa aralıkları ad taşımadığı için atlanır. Oturum başına bir kez hesaplanır."""
+    cached = session.structures.get("_section_titles")
+    if cached is not None:
+        return cached
+    titles = {}
+    try:
+        structure = _structure(session, [d["name"] for d in session.documents])
+        owner = structure.section_of()
+        for position, chunk in enumerate(session.index.chunks):
+            section = owner.get(position)
+            if section is not None and section.method != "window" and section.title != section.span:
+                titles[(chunk.source, chunk.ordinal)] = section.title
+    except Exception:
+        logging.getLogger(__name__).warning("Bölüm adları hesaplanamadı", exc_info=True)
+    session.structures["_section_titles"] = titles
+    return titles
 
 
 def _overview_search(session, request):

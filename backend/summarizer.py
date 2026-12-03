@@ -171,7 +171,8 @@ def _names(sentence):
 
 
 def _subheading(line):
-    if re.match(r'^#{2,4}\s+\S', line):
+    # "#" önekli satırlar Word başlık stillerinden gelir (rag_core._docx_paragraphs).
+    if re.match(r'^#{1,4}\s+\S', line):
         return line.lstrip('#').strip()
     letters = [ch for ch in line if ch.isalpha()]
     if (4 <= len(letters) and len(line) <= 70 and sum(ch.isupper() for ch in letters) >= .8 * len(letters)
