@@ -21,7 +21,13 @@ import json
 embedding_assets = root / 'embedding-assets'
 manifest = json.loads((embedding_assets / 'manifest.json').read_text(encoding='utf-8'))
 for name, expected in manifest.items():
-    with (embedding_assets / name).open('rb') as stream:
+    path = embedding_assets / name
+    if not path.is_file():
+        # E5 modeli (model.onnx) yoksa uygulama sözcüksel aramayla çalışır (embeddings.passages geri düşer).
+        # v2 dağıtımı da modelsizdi; sessiz kalmasın diye derleme çıktısına yazılır.
+        print(f"UYARI: E5 varlığı eksik, pakete anlamsal arama girmeyecek: {name}")
+        continue
+    with path.open('rb') as stream:
         if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
             raise SystemExit('E5 asset hash mismatch: ' + name)
 

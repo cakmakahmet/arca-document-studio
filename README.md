@@ -1,4 +1,23 @@
-# ARCA Document Studio
+# ARCA Doküman Stüdyosu
+
+## v3 (güncel) — LLM'siz, yerel
+
+Belgeleri bu bilgisayarda saklar, seçilenleri indeksler ve içlerinde arama yapar. **Metin üretmez**; sonuçlar belgelerden birebir alıntıdır ve konumunu (belge, sayfa/madde) taşır.
+
+- **Arayüz:** Genel Bakış (kütüphane istatistikleri), Kütüphane (klasörler, raf/liste, sürükle-bırak), Analiz (Belgede ara · Öne çıkanlar · Rapor · Prompt hazırla), Yardım/ilk açılış rehberi.
+- **Kütüphane:** `%LOCALAPPDATA%\ARCA\DocumentStudio-NoLLM\library\` (indeks önbelleğinden ayrı). Yalnızca analiz için seçilen belgeler indekslenir.
+- **Raporlar:** Yönetici Özeti / Teknik İnceleme / Karar ve Aksiyon Notu; PDF, Word (.docx), HTML.
+- **Word girdisi:** başlık stilleri bölüm yapısına, tablolar yerinde; TXT/DOCX'te BÖLÜM/MADDE/GÜNDEM başlıkları bölüm olur.
+- **Eklenti köprüsü:** `127.0.0.1:47321/api/v1` — sözleşme `docs/ARCA_Word_Eklentisi_Tasarim.md`.
+- **Ölçüm:** `degerlendirme/` (LLM hakemi yok; `run_eval.py --taban` ile gerileme kontrolü).
+
+**Geliştirme:** `python -m venv .venv` → `.venv\Scripts\pip install -r backend/requirements.txt pytest httpx` → `.venv\Scripts\python -m pytest backend/tests`. Arayüz: `cd frontend && npm ci && npx ng build`. Çalıştırma: `.venv\Scripts\python -m uvicorn backend.api:app --port 8765`.
+
+**Paket:** `.venv\Scripts\pip install pyinstaller pystray` → `npx ng build` → `.venv\Scripts\python -m PyInstaller --noconfirm --distpath dist --workpath build/pyinstaller-work build/ARCA_Document_Studio.spec` → duman testi `build/smoke_v3.py`. E5 modeli (`embedding-assets/model.onnx`) depoda yok; paket sözcüksel aramayla çalışır ve derleme bunu uyarı olarak yazar.
+
+---
+
+## Geçmiş sürüm notları (v1/v2; güncel değildir)
 
 Angular 20 + PrimeNG 20 Aura arayüzü, ARCA logosu ve mavi tema korunmuştur. FastAPI motoru PDF/DOCX/TXT/MD belgelerini yerel OCR ile okuyup kalıcı indeksler ve kaynaklı arama yapar. Qwen3 4B Q4_K_M, bu kaynaklar üzerinde Türkçe yanıt, özet ve rapor üretir. Harici AI API'si kullanılmaz.
 

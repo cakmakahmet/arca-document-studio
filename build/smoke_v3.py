@@ -1,0 +1,83 @@
+"""v3 paketinin duman testi: EXE'yi yalıtılmış veriyle başlatır, tarayıcı açtırmaz.
+
+Kontroller: arayüz sunuluyor, /api/health, sabit porttaki /api/v1 köprüsü, kütüphaneye yükleme,
+kütüphaneden indeksleme (gerçek paketli OCR/çıkarma yığınıyla) ve arama. Sonunda süreç kapatılır.
+Kullanım: python build/smoke_v3.py [exe yolu]
+"""
+from pathlib import Path
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import uuid
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[1]
+EXE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist/ARCA_Document_Studio_NoLLM_Hybrid/ARCA_Document_Studio.exe"
+DOC = ("MADDE 4 – HİZMET SEVİYESİ\nKritik hatalara iki saat içinde yanıt verilir ve dört saat içinde geçici çözüm sunulur.\n"
+       "MADDE 5 – GİZLİLİK\nTaraflar ticari bilgileri gizli tutmakla yükümlüdür.\n").encode()
+
+
+def port_free(port):
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
+def main():
+    sandbox = ROOT / "build" / ("smoke-" + uuid.uuid4().hex[:8])
+    sandbox.mkdir()
+    bridge_port = 47321 if port_free(47321) else 47398
+    env = os.environ.copy()
+    env.update(LOCALAPPDATA=str(sandbox), TEMP=str(sandbox), TMP=str(sandbox), ARCA_BRIDGE_PORT=str(bridge_port),
+               BROWSER="cmd.exe /c rem %s")  # webbrowser.open bir pencere açmasın
+    process = subprocess.Popen([str(EXE)], cwd=sandbox, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
+    log = sandbox / "ARCA/DocumentStudio-NoLLM/app.log"
+    report = {"exe": str(EXE), "sandbox": str(sandbox)}
+    try:
+        started = time.time()
+        for _ in range(240):
+            content = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            match = re.search(r"Local service ready: (http://127\.0\.0\.1:\d+/)", content)
+            if match:
+                break
+            if process.poll() is not None:
+                raise RuntimeError("EXE hazır olmadan kapandı:\n" + content[-2000:])
+            time.sleep(.5)
+        else:
+            raise RuntimeError("EXE hazır olmadı:\n" + content[-2000:])
+        base = match.group(1)
+        report["ready_seconds"] = round(time.time() - started, 1)
+        client = httpx.Client(base_url=base, timeout=60, trust_env=False)
+        html = client.get("/").text
+        report["ui"] = "<app-root>" in html
+        report["logo"] = client.get("/assets/arca-simge.png").status_code == 200
+        report["health"] = client.get("/api/health").json()
+        report["bridge"] = httpx.get(f"http://127.0.0.1:{bridge_port}/api/v1/health", timeout=10, trust_env=False).json()
+        added = client.post("/api/library/documents", files=[("files", ("sozlesme.txt", DOC, "text/plain"))]).json()
+        job_id = client.post("/api/library/index", json={"document_ids": [d["id"] for d in added["added"]]}).json()["job_id"]
+        for _ in range(120):
+            job = client.get(f"/api/jobs/{job_id}").json()
+            if job["stage"] in ("completed", "failed", "cancelled"):
+                break
+            time.sleep(.5)
+        report["index_stage"] = job["stage"]
+        found = client.post("/api/search", json={"session_id": job["result"]["session_id"], "question": "kritik hatalara yanıt süresi", "mode": "search"}).json()
+        report["top_source"] = found["sources"][0]["source"]
+        report["top_section"] = found["sources"][0].get("section")
+        report["docx_export"] = client.post("/api/reports/export/docx", json={"title": "Duman", "date": "2026-12-03", "documents": ["sozlesme.txt"],
+                                                                         "sections": [{"title": "Not", "items": [{"text": "Deneme", "origin": "user"}]}]}).status_code
+        report["log_errors"] = [line for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if " ERROR " in line][:5]
+    finally:
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    ok = report.get("ui") and report.get("logo") and report.get("health", {}).get("status") == "ok" and report.get("bridge", {}).get("status") == "ok" \
+        and report.get("index_stage") == "completed" and report.get("top_source") == "sozlesme.txt" and report.get("docx_export") == 200
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()
