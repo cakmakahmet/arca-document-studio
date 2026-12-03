@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "arca-document-studio": {
+      "command": "C:/arca-dev/.venv/Scripts/python.exe",
+      "args": [
+        "C:/arca-dev/plugin/server.py"
+      ],
+      "env": {
+        "ARCA_API_URL": "http://127.0.0.1:8000"
+      }
+    }
+  }
+}

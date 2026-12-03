@@ -1,0 +1,5 @@
+{
+  "name": "arca-document-studio",
+  "version": "0.1.0",
+  "description": "Local ARCA document search, indexing and extractive summaries."
+}
