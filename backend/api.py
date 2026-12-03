@@ -43,7 +43,7 @@ _ORIGINS = ["http://localhost:4200", "http://127.0.0.1:4200"] + [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_ORIGINS,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
@@ -791,83 +791,6 @@ def prepare_prompt(request: PromptRequest):
     results = [SearchResult(chunks[key], 1.0) for key in keys]
     prompt, included = make_prompt(request.question, results, request.context_limit)
     return {'prompt': prompt, 'omitted_count': len(results) - len(included)}
-
-
-class AskRequest(BaseModel):
-    session_id: str = Field(min_length=1, max_length=80)
-    question: str = Field(min_length=1, max_length=2000)
-    top_k: int = Field(default=6, ge=3, le=12)
-    documents: list[str] | None = Field(default=None, max_length=20)
-
-
-@app.post("/api/ask")
-def ask_model(request: AskRequest):
-    """Belgede arar, bulunan alıntılarla bulut modeline sorar; cevabın her cümlesini alıntılarla doğrular.
-
-    Model yoksa ya da hiçbir sağlayıcı cevap veremezse 200 döner: answer=None ve alıntılar (LLM'siz sonuç)."""
-    from . import model_api
-    with _sessions_lock:
-        session = _sessions.get(request.session_id)
-    if session is None:
-        raise HTTPException(404, "Belge oturumu bulunamadı. Belgeleri yeniden seçin.")
-    question = request.question.strip()
-    if not question:
-        raise HTTPException(422, "Lütfen bir soru yazın.")
-    if request.documents is not None and not set(request.documents).issubset({d['name'] for d in session.documents}):
-        raise HTTPException(422, 'Seçili belge oturumda bulunamadı.')
-    results = session.index.search(question, limit=request.top_k, sources=request.documents)
-    sections = _section_titles(session)
-    found = [{"source": r.chunk.source, "location": r.chunk.location, "text": r.chunk.text, "ordinal": r.chunk.ordinal,
-              "score": round(r.score, 4), **({"section": sections[(r.chunk.source, r.chunk.ordinal)]}
-                                              if (r.chunk.source, r.chunk.ordinal) in sections else {})} for r in results]
-    messages, used = model_api.build_messages(question, found)
-    base = {"question": question, "sources": used or [{**s, "number": i} for i, s in enumerate(found, 1)],
-            "weak_match": bool(results and results[0].score < 0.05)}
-    if not used:
-        return {**base, "answer": None, "reason": "Belgelerde bu soruyla ilgili bir yer bulunamadı.", "attempts": []}
-    try:
-        reply = model_api.ask(messages)
-    except model_api.ModelUnavailable as exc:
-        return {**base, "answer": None, "reason": str(exc), "attempts": exc.attempts}
-    sentences = model_api.verify_answer(reply["text"], used)
-    return {**base, "answer": reply["text"], "sentences": sentences, "provider": reply["provider"], "model": reply["model"],
-            "seconds": reply["seconds"], "attempts": reply["attempts"],
-            "unsupported": sum(s["status"] in ("kaynaksiz", "zayif") for s in sentences)}
-
-
-class ModelProviderChange(BaseModel):
-    key: str | None = Field(default=None, max_length=400)   # None: değiştirme, "": sil
-    model: str | None = Field(default=None, max_length=120)
-    base_url: str | None = Field(default=None, max_length=300)
-
-
-class ModelSettingsRequest(BaseModel):
-    enabled: bool | None = None
-    order: list[str] | None = Field(default=None, max_length=10)
-    providers: dict[str, ModelProviderChange] = Field(default_factory=dict)
-
-
-@app.get("/api/model/settings")
-def model_settings():
-    from . import model_api
-    return model_api.public_settings()
-
-
-@app.put("/api/model/settings")
-def update_model_settings(request: ModelSettingsRequest):
-    from . import model_api
-    for change in request.providers.values():
-        if change.base_url and not change.base_url.startswith("https://"):
-            raise HTTPException(422, "Sağlayıcı adresi https:// ile başlamalı.")
-    model_api.save_settings(request.enabled, request.order,
-                            {pid: change.model_dump() for pid, change in request.providers.items()})
-    return model_api.public_settings()
-
-
-@app.post("/api/model/test/{provider_id}")
-def test_model_provider(provider_id: str):
-    from . import model_api
-    return model_api.test_provider(provider_id)
 
 
 EXPORT_TYPES = {"html": "text/html; charset=utf-8", "pdf": "application/pdf",
