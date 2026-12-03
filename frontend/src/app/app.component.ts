@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ApiService } from './api.service';
-import { Page, StateService, jobLine } from './state.service';
+import { Page, STAGES, StateService, jobDocCount, jobPercent } from './state.service';
 import { OverviewComponent } from './overview.component';
 import { LibraryComponent } from './library.component';
 import { SelectorComponent } from './selector.component';
@@ -17,7 +17,9 @@ import { HelpComponent } from './help.component';
 export class AppComponent implements OnInit {
   state = inject(StateService);
   private api = inject(ApiService);
-  jobLine = jobLine;
+  docCount = jobDocCount;
+  percent = jobPercent;
+  stage(stage: string) { return STAGES[stage] ?? stage; }
   pages: { id: Page; label: string }[] = [
     { id: 'overview', label: 'Genel Bakış' },
     { id: 'library', label: 'Kütüphane' },

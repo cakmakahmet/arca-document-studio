@@ -15,8 +15,14 @@
     @if (state.indexJob(); as job) {
       <div class="side-job" role="status">
         <strong>Belgeler hazırlanıyor</strong>
-        <span>{{ jobLine(job) }}</span>
-        <div class="progress indeterminate"><div></div></div>
+        <span>{{ stage(job.stage) }}@if (docCount(job)) { · {{ docCount(job) }} }</span>
+        @if (job.document) { <span class="job-doc" [title]="job.document">{{ job.document }}</span> }
+        @if (percent(job); as p) {
+          <div class="progress" role="progressbar" aria-label="Hazırlama ilerlemesi" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p"><div [style.width.%]="p"></div></div>
+          <span class="job-meta">@if (job.page && job.pages) { Sayfa {{ job.page }} / {{ job.pages }} · }%{{ p }}</span>
+        } @else {
+          <div class="progress indeterminate"><div></div></div>
+        }
         <button type="button" class="btn ghost sm" (click)="state.cancelIndex()">İptal</button>
       </div>
     }

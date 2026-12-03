@@ -98,3 +98,20 @@ export function jobLine(job: Job): string {
   const page = job.page && job.pages ? ` · sayfa ${job.page} / ${job.pages}` : '';
   return stage + where + page;
 }
+
+/** Çok belgeli işte kaçıncı belgede olunduğu: "2 / 5 belge". */
+export function jobDocCount(job: Job): string {
+  const docs = job.documents ?? [];
+  const index = docs.indexOf(job.document ?? '');
+  return docs.length > 1 && index >= 0 ? `${index + 1} / ${docs.length} belge` : '';
+}
+
+/** Toplam ilerleme yüzdesi; sayfa bilgisi yoksa null (belirsiz çubuk). */
+export function jobPercent(job: Job): number | null {
+  if (job.stage === 'indexing') return 100;
+  if (!job.page || !job.pages) return null;
+  const docs = job.documents ?? [];
+  const count = Math.max(docs.length, 1);
+  const index = Math.max(docs.indexOf(job.document ?? ''), 0);
+  return Math.min(99, Math.round(100 * (index + job.page / job.pages) / count));
+}

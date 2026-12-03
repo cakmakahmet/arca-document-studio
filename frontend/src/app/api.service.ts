@@ -24,7 +24,7 @@ export interface IndexResult {
 }
 export interface Job {
   id: string; kind?: string; stage: string; document?: string; page?: number | null; pages?: number | null;
-  error?: string; result?: any;
+  error?: string; result?: any; documents?: string[];
 }
 export interface Source {
   ordinal: number; source: string; location: string; text: string; score: number; number: number;

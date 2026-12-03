@@ -10,6 +10,8 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .nav[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .side-job { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: var(--accent-softer); border: 1px solid var(--accent-line); font-size: 12px; }
 .side-job strong { font-size: 13px; }
+.job-doc { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
 .side-job .btn { align-self: flex-start; }
 .side-foot { margin-top: auto; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .main { flex: 999 1 560px; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 16px; }
