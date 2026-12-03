@@ -793,6 +793,9 @@ def prepare_prompt(request: PromptRequest):
     return {'prompt': prompt, 'omitted_count': len(results) - len(included)}
 
 
+RELEVANCE_SHARE = 0.25
+
+
 class AskRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=80)
     question: str = Field(min_length=1, max_length=2000)
@@ -816,6 +819,8 @@ def ask_model(request: AskRequest):
     if request.documents is not None and not set(request.documents).issubset({d['name'] for d in session.documents}):
         raise HTTPException(422, 'Seçili belge oturumda bulunamadı.')
     results = session.index.search(question, limit=request.top_k, sources=request.documents)
+    if results:  # en iyi eşleşmenin dörtte birinden zayıf parçalar modele gönderilmez
+        results = [r for r in results if r.score >= results[0].score * RELEVANCE_SHARE]
     sections = _section_titles(session)
     found = [{"source": r.chunk.source, "location": r.chunk.location, "text": r.chunk.text, "ordinal": r.chunk.ordinal,
               "score": round(r.score, 4), **({"section": sections[(r.chunk.source, r.chunk.ordinal)]}

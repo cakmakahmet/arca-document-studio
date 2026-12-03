@@ -1,3 +1,26 @@
+# ARCA Doküman Stüdyosu — Yapay Zekâlı Windows Sürümü
+
+## İndir ve çalıştır
+
+[Windows x64 uygulamasını indir](https://github.com/cakmakahmet/arca-document-studio/releases/download/v3.0.0/ARCA_Document_Studio_AI_Windows_x64.zip)
+
+1. ZIP dosyasının tamamını bir klasöre çıkarın.
+2. `ARCA_Document_Studio_AI/ARCA_Document_Studio.exe` dosyasını çift tıklayın.
+3. Belgelerinizi Kütüphane ekranından ekleyin; Analiz ekranında arayın.
+4. Yapay zekâ cevabı için **Ayarlar → Anahtar al ve ekle** yolundan kendi Groq veya Gemini anahtarınızı ekleyin.
+
+Python, Node.js ve Tesseract kurulumu gerekmez. `_internal` klasörünü EXE'nin yanında tutun. Uygulama yerel tarayıcıda açılır; sistem tepsisindeki ARCA menüsünden kapatılır. Depo özel olduğu için indirmek için depo erişimi olan GitHub hesabıyla giriş yapmanız gerekir.
+
+Bu sürümde **yerel üretken model bulunmaz**. Arama ve OCR bilgisayarda çalışır. Soru sor özelliği internet üzerinden Groq/Gemini kullanır; sağlayıcı yanıt veremezse kaynak alıntıları gösterilir. Paket ortak API anahtarı içermez. Soru ve yaklaşık en fazla 6.000 karakter alıntı buluta gönderilir; belgenin tamamı gönderilmez. Ücretsiz katmanda sağlayıcı gönderilen içeriği ürün geliştirmede kullanabilir.
+
+Cevaplardaki dayanak işaretleri otomatik bir kontroldür; kesin doğruluk garantisi değildir. Gerçek sağlayıcı çağrısı ve temiz Windows kurulumu henüz doğrulanmadı. Angular derlemesi, 78 sunucu testi ve paketli EXE duman testleri geçti. E5 modeli dahil değildir; arama sözcüksel motoru kullanır. LLM'siz sürümün veri klasörü ve paketi ayrıdır.
+
+SHA256 dosyası Release ekinde yer alır. Paket içindeki `BENIOKU.txt` ve `ANAHTAR_REHBERI.txt` kullanım adımlarını içerir.
+
+---
+
+Aşağıdaki eski geliştirme notlarında yer alan Qwen/yerel üretken model adımları bu bulut AI sürümüne uygulanmaz. Bu sürümü derlemek için `frontend` altında `npm ci` ve `npm run build`, ardından Python ortamında `python -m pytest backend/tests -q`, `python -m PyInstaller --noconfirm build/ARCA_Document_Studio.spec` ve `python build/package_windows.py` kullanılır. OCR varlıkları `build/prepare_ocr.py` ile hazırlanır. Ortak anahtar dosyası `arca-model.json` isteğe bağlıdır ve depoya eklenmez.
+
 # ARCA Doküman Stüdyosu
 
 > **Bu dal (`yapay-zeka`) yapay zekâlı sürümdür.** Durum ve sıradaki işler: [YAPAY_ZEKA_DEVAM.md](YAPAY_ZEKA_DEVAM.md). LLM'siz sürüm `main` dalındadır.

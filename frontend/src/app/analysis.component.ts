@@ -5,9 +5,10 @@ import { StateService } from './state.service';
 import { HighlightsComponent } from './highlights.component';
 import { ReportComponent } from './report.component';
 import { PromptComponent } from './prompt.component';
+import { AskComponent } from './ask.component';
 import { Focus, focus } from './focus';
 
-type Tab = 'search' | 'highlights' | 'report' | 'prompt';
+type Tab = 'search' | 'ask' | 'highlights' | 'report' | 'prompt';
 const CHATTY = /\b(özetle|özet çıkar|yaz(ar mısın|ın)?|e-?posta|mail|anlat|merhaba|nasılsın|yorumla|çevir)\b/i;
 
 export function cleanText(text: string): string {
@@ -18,7 +19,7 @@ export function cleanText(text: string): string {
 @Component({
   selector: 'app-analysis',
   standalone: true,
-  imports: [FormsModule, HighlightsComponent, ReportComponent, PromptComponent],
+  imports: [FormsModule, HighlightsComponent, ReportComponent, PromptComponent, AskComponent],
   template: `
   <div class="page">
     <h1>Analiz</h1>
@@ -65,7 +66,7 @@ export function cleanText(text: string): string {
                 </div>
                 <p class="small tip">İpucu: Belgede geçmesini beklediğiniz kelimelerle tek bir konu yazın. Örneğin “ceza” yerine “eğitim vermeyen işverene idari para cezası”.</p>
                 @if (chatty()) {
-                  <p class="warnbox">ARCA yeni metin yazmaz. Belgede aranacak bir konu yazın. Bulunan kaynaklarla bir yapay zekâ asistanında devam etmek isterseniz <button type="button" class="linkish" (click)="tab.set('prompt')">Prompt hazırla</button> sekmesini kullanın.</p>
+                  <p class="warnbox">Bu sekme belgede arar, cevap yazmaz. Soru sorup kaynaklı bir cevap almak için <button type="button" class="linkish" (click)="tab.set('ask')">Soru sor</button> sekmesini kullanın.</p>
                 }
                 <details class="small adv"><summary>Gelişmiş</summary>
                   <label class="row">Gösterilecek sonuç sayısı
@@ -106,6 +107,7 @@ export function cleanText(text: string): string {
                 }
               }
             }
+            @case ('ask') { <app-ask (openReport)="tab.set('report')" /> }
             @case ('highlights') { <app-highlights /> }
             @case ('report') { <app-report /> }
             @case ('prompt') { <app-prompt /> }
@@ -139,6 +141,7 @@ export class AnalysisComponent {
   clean = cleanText;
   tabs: { id: Tab; name: string; hint: string }[] = [
     { id: 'search', name: 'Belgede ara', hint: 'İlgili cümleleri konumuyla bul' },
+    { id: 'ask', name: 'Soru sor', hint: 'Yapay zekâ alıntılardan cevap yazar' },
     { id: 'highlights', name: 'Öne çıkanlar', hint: 'Belgenin önemli cümlelerini seç' },
     { id: 'report', name: 'Rapor', hint: 'Seçili belgelerden rapor hazırla' },
     { id: 'prompt', name: 'Prompt hazırla', hint: 'Başka bir yapay zekâ için kaynaklı istem' }

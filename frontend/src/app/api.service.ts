@@ -47,6 +47,22 @@ export interface ReportItem {
 export interface ReportSection { title: string; kind?: string; items: ReportItem[]; }
 export interface Report { title: string; date: string; documents: string[]; sections: ReportSection[]; template?: string; author?: string; }
 
+export type SentenceStatus = 'dayanakli' | 'zayif' | 'kaynaksiz' | 'bilgi';
+export interface AskSentence { text: string; citations: number[]; status: SentenceStatus; support: number; }
+export interface AskAttempt { provider: string; outcome: string; }
+export interface AskResponse {
+  question: string; answer: string | null; sentences?: AskSentence[]; provider?: string; model?: string; seconds?: number;
+  attempts: AskAttempt[]; unsupported?: number; sources: Source[]; weak_match: boolean; reason?: string;
+}
+export interface ModelProvider {
+  id: string; name: string; base_url: string; model: string; has_key: boolean; key_origin: 'kullanici' | 'kurulum' | '';
+  key_hint: string; paused_seconds: number; pause_reason: string;
+}
+export interface ModelSettings { enabled: boolean; providers: ModelProvider[]; }
+export interface ModelSettingsChange {
+  enabled?: boolean; order?: string[]; providers?: Record<string, { key?: string | null; model?: string | null; base_url?: string | null }>;
+}
+
 const TERMINAL = ['completed', 'failed', 'cancelled'];
 
 @Injectable({ providedIn: 'root' })
@@ -106,6 +122,13 @@ export class ApiService {
   previewReport(report: Report) {
     return this.http.post('/api/reports/export/html', report, { responseType: 'text' });
   }
+  // Yapay zekâ ile soru sorma
+  ask(sessionId: string, question: string) {
+    return this.http.post<AskResponse>('/api/ask', { session_id: sessionId, question });
+  }
+  modelSettings() { return this.http.get<ModelSettings>('/api/model/settings'); }
+  saveModelSettings(change: ModelSettingsChange) { return this.http.put<ModelSettings>('/api/model/settings', change); }
+  testModel(providerId: string) { return this.http.post<{ ok: boolean; message: string }>(`/api/model/test/${providerId}`, {}); }
   prompt(sessionId: string, question: string, sources: { source: string; ordinal: number }[]) {
     return this.http.post<{ prompt: string; omitted_count: number; task?: string }>('/api/prompts', {
       session_id: sessionId, question, sources, mode: 'search'

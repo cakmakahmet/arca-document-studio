@@ -1,14 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ApiService, IndexResult, Job, Source, errorText } from './api.service';
+import { ApiService, IndexResult, Job, Report, Source, errorText } from './api.service';
 
-export type Page = 'overview' | 'library' | 'analysis' | 'help';
+export type Page = 'overview' | 'library' | 'analysis' | 'settings' | 'keys' | 'help';
 
 /** Uygulama genelindeki durum: sayfa, çalışma seti, indeksleme işi ve bildirimler. */
 @Injectable({ providedIn: 'root' })
 export class StateService {
   private api = inject(ApiService);
 
+  reportDraft = signal<Report | null>(null);
   page = signal<Page>('overview');
   online = signal(true);
   /** Arama yapılan belgeler: oturum ve içindeki belge adları. */

@@ -1,0 +1,22 @@
+DOĞRULAMA — 3 Aralık 2026
+
+Kontrol | Sonuç
+Angular üretim derlemesi | Geçti
+Python sunucu testleri | 78 geçti; 1 bağımlılık kullanımdan kaldırma uyarısı
+Gerçek çevrimdışı OCR testi | Geçti
+Windows EXE üretimi | Geçti
+EXE arayüz, logo, sağlık, eklenti köprüsü | Geçti
+EXE belge yükleme, indeksleme, kaynak arama | Geçti
+EXE Word raporu çıktısı | Geçti
+EXE model ayarları ve aç/kapa | Geçti
+EXE model kapalıyken alıntılara dönüş | Geçti
+EXE HTML raporunda AI kimliği, uyarı ve kaynak | Geçti
+Gerçek Groq/Gemini çağrısı | Yapılmadı: API anahtarı sağlanmadı
+Tarayıcıda ekranların ve tasarım bağlantısının görsel karşılaştırması | Yapılmadı: tarayıcı erişim sunucusu yok; yerel pencere etkinleştirme başarısız
+Temiz Windows 10/11 makine | Yapılmadı
+
+Otomatik sunucu testi: 23,16 sn. İlk EXE hazır olma: 24,6 sn; ikinci: 3,5 sn.
+İkinci EXE duman testi: yaklaşık 8 sn.
+Üretimde E5 model.onnx yok; mevcut sözcüksel arama motoruyla çalışır.
+Testler yalıtılmış veride çalıştırıldı; kullanıcının mevcut ARCA'sı kapatılmadı.
+EXE duman testi makine tarafından üretilen result.json ile doğrulandı; yerel test dizinleri yayımlanmaz.

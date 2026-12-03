@@ -178,6 +178,8 @@ def test_cumle_dogrulamasi():
     statuses = [s["status"] for s in model_api.verify_answer(answer, used)]
     assert statuses == ["dayanakli", "zayif", "kaynaksiz", "bilgi"]
     assert model_api.verify_answer("Ücret 45.000 TL artı KDV [1, 2].", used)[0]["citations"] == [1, 2]
+    # Atıf çıkarılınca noktadan önce boşluk kalmaz.
+    assert model_api.verify_answer("Kritik hatalara iki saat içinde yanıt verilir [1].", used)[0]["text"].endswith("verilir.")
 
 
 def test_anahtar_saklama_geri_donusu():

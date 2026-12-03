@@ -10,7 +10,7 @@ import { StateService } from './state.service';
     <header class="hero">
       @if (firstRun) { <span class="eyebrow">ARCA DOKÜMAN STÜDYOSU</span> }
       <h1>Belgelerinizde aradığınızı, sayfasıyla birlikte bulur.</h1>
-      <p>ARCA Doküman Stüdyosu bir sohbet robotu değildir; kendi cevabını yazmaz. Aradığınız konuyu belgelerinizde bulur ve ilgili cümleleri hangi belgenin hangi sayfasında geçtiğini göstererek getirir.</p>
+      <p>ARCA Doküman Stüdyosu aradığınız konuyu belgelerinizde bulur ve ilgili cümleleri hangi belgenin hangi sayfasında geçtiğini göstererek getirir. “Soru sor” sekmesinde, bulunan alıntılardan yapay zekâya kaynaklı kısa bir cevap yazdırabilirsiniz.</p>
     </header>
 
     <section class="grid-3" aria-label="Üç adımda kullanım">
@@ -107,7 +107,7 @@ export class HelpComponent {
   ];
   queries = [
     { weak: 'ceza', good: 'eğitim vermeyen işverene uygulanan idari para cezası', why: 'Tek kelime her yerde geçer; konuyu daraltın.' },
-    { weak: 'bunu özetle', good: 'sözleşmenin fesih şartları', why: 'ARCA metin yazmaz; belgede aranacak konuyu yazın.' },
+    { weak: 'bunu özetle', good: 'sözleşmenin fesih şartları', why: '“Belgede ara” metin yazmaz; konuyu yazın. Cevap için “Soru sor” sekmesini kullanın.' },
     { weak: 'ne zaman başlıyor?', good: 'iki aşamalı doğrulamanın başlangıç tarihi', why: 'Neyin tarihini aradığınızı belirtin.' }
   ];
   can = [
@@ -115,10 +115,13 @@ export class HelpComponent {
     'Her sonucun hangi belgenin hangi konumunda geçtiğini gösterir.',
     'Belgenin önemli cümlelerini seçerek öne çıkarır.',
     'Seçili belgelerden kaynaklı rapor hazırlar (PDF, Word, HTML).',
-    'İnternet olmadan, yalnızca bu bilgisayarda çalışır.'
+    'Soru sor sekmesinde, bulunan alıntılardan kaynak numaralı kısa cevap yazdırır ve her cümlenin kaynakta olup olmadığını işaretler.',
+    'Arama, öne çıkanlar ve raporlar internet olmadan, yalnızca bu bilgisayarda çalışır.'
   ];
   cannot = [
-    'Kendi cümleleriyle cevap ya da yorum yazmaz.',
+    'Belgede ara, öne çıkanlar ve raporlar kendi cümlesini yazmaz; yalnızca Soru sor yapay zekâ kullanır.',
+    'Soru sorarken internet gerekir; bulunan alıntılar yapay zekâ hizmetine gönderilir. Gizli belgelerde kullanmayın.',
+    'Yapay zekâ hata yapabilir; işaretli cümleleri belgeden kontrol edin.',
     'Sohbet etmez; önceki sorunuzu hatırlamaz.',
     'Belgelerde olmayan bir bilgiyi bilemez.',
     'Taranmış ve bozuk sayfalarda hata yapabilir; bunları ayrıca işaretler.'

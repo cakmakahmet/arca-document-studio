@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
@@ -96,7 +96,7 @@ const TYPES = [
     .stale { height: 200px; border: 1px dashed var(--border-strong); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   `]
 })
-export class ReportComponent implements OnDestroy {
+export class ReportComponent implements OnInit, OnDestroy {
   state = inject(StateService);
   private api = inject(ApiService);
   private sanitizer = inject(DomSanitizer);
@@ -107,11 +107,13 @@ export class ReportComponent implements OnDestroy {
   busy = signal(false);
   status = signal('');
   error = signal('');
-  report = signal<Report | null>(null);
+  report = this.state.reportDraft;
   preview = signal<SafeHtml | null>(null);
   private jobId = '';
   private watch?: Subscription;
   private timer?: ReturnType<typeof setTimeout>;
+
+  ngOnInit() { if (this.report()) this.refresh(); }
 
   generate() {
     const ws = this.state.workset();

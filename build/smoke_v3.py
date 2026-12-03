@@ -70,12 +70,25 @@ def main():
         report["top_section"] = found["sources"][0].get("section")
         report["docx_export"] = client.post("/api/reports/export/docx", json={"title": "Duman", "date": "2026-12-03", "documents": ["sozlesme.txt"],
                                                                          "sections": [{"title": "Not", "items": [{"text": "Deneme", "origin": "user"}]}]}).status_code
+        settings = client.get('/api/model/settings').json()
+        report['model_settings'] = len(settings['providers']) == 2 and all('key' not in p for p in settings['providers'])
+        client.put('/api/model/settings', json={'enabled': False}).raise_for_status()
+        fallback = client.post('/api/ask', json={'session_id': job['result']['session_id'], 'question': 'kritik hatalara yanıt süresi'}).json()
+        report['ask_fallback'] = fallback['answer'] is None and bool(fallback['sources'])
+        report['model_toggle'] = client.put('/api/model/settings', json={'enabled': True}).json()['enabled'] is True
+        ai_report = {'title': 'AI aktarım kontrolü', 'date': '2026-12-03', 'documents': ['sozlesme.txt'], 'sections': [
+            {'title': 'Yapay zekâ cevabı', 'kind': 'user', 'items': [{'text': 'Deneme [Kaynağı zayıf; kontrol edin]',
+             'origin': 'user', 'author': 'Yapay zekâ: test', 'role': 'Belgeden birebir alıntı değildir.',
+             'references': [{'source': 'sozlesme.txt', 'location': 'Madde 4', 'quote': 'iki saat'}]}]}]}
+        preview = client.post('/api/reports/export/html', json=ai_report)
+        report['ai_report_provenance'] = preview.status_code == 200 and all(t in preview.text for t in ('Yapay zekâ: test', 'Kaynağı zayıf', 'sozlesme.txt'))
         report["log_errors"] = [line for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if " ERROR " in line][:5]
     finally:
         subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    (sandbox / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     ok = report.get("ui") and report.get("logo") and report.get("health", {}).get("status") == "ok" and report.get("bridge", {}).get("status") == "ok" \
-        and report.get("index_stage") == "completed" and report.get("top_source") == "sozlesme.txt" and report.get("docx_export") == 200
+        and report.get("index_stage") == "completed" and report.get("top_source") == "sozlesme.txt" and report.get("docx_export") == 200 and all(report.get(k) for k in ("model_settings", "ask_fallback", "model_toggle", "ai_report_provenance"))
     sys.exit(0 if ok else 1)
 
 

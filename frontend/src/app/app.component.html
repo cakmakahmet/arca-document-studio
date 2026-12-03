@@ -9,7 +9,7 @@
     </div>
     <nav aria-label="Ana menü">
       @for (p of pages; track p.id) {
-        <button type="button" class="nav" [attr.aria-current]="state.page() === p.id ? 'page' : null" (click)="state.go(p.id)">{{ p.label }}</button>
+        <button type="button" class="nav" [attr.aria-current]="state.page() === p.id || (p.id === 'settings' && state.page() === 'keys') ? 'page' : null" (click)="state.go(p.id)">{{ p.label }}</button>
       }
     </nav>
     @if (state.indexJob(); as job) {
@@ -26,7 +26,7 @@
         <button type="button" class="btn ghost sm" (click)="state.cancelIndex()">İptal</button>
       </div>
     }
-    <p class="side-foot">Belgeler yalnızca bu bilgisayarda saklanır ve işlenir.</p>
+    <p class="side-foot">Belgeler bu bilgisayarda saklanır. Soru sorarken yalnızca bulunan alıntılar yapay zekâya gönderilir.</p>
   </aside>
 
   <main class="main">
@@ -41,6 +41,8 @@
       @case ('overview') { <app-overview /> }
       @case ('library') { <app-library /> }
       @case ('analysis') { <app-analysis /> }
+      @case ('settings') { <app-settings /> }
+      @case ('keys') { <app-keys /> }
       @case ('help') { <app-help /> }
     }
   </main>

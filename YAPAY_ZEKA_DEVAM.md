@@ -145,3 +145,12 @@ f. **Claude Desktop eklentisi:** `desktop-extension/` LLM'siz sürüme (port 473
 - Kullanıcının kendi açtığı ARCA'yı kapatmayın. Testlerde yalıtılmış `LOCALAPPDATA` ve ayrı port kullanın (bkz. `build/smoke_v3.py`).
 - Commit mesajları Türkçe yazılır. Her commit'ten önce testler koşulur.
 - Kullanıcı Türkçe, kısa ve sade cevap ister. "Belki" yerine ne yapıldığını ve neyin doğrulandığını söyleyin.
+
+
+## 7. Codex devamı — 3 Aralık 2026
+
+Kullanıcı tasarım bağlantısını paylaşıp ona uyarak devam edilmesini istedi; tasarım uygulama onayı alınmıştır. Mevcut kaydedilmemiş arayüz çalışması korundu. Soru sor, Ayarlar ve anahtar rehberi derleniyor. Rapora ekle eklendi; kaynaklar, AI kimliği ve cümle kontrol uyarıları rapora taşınır. Rapor taslağı sekmeler arasında korunur. Yinelenen soru/anahtar gönderimi engellendi.
+
+OCR runtime, lisans ve manifest ile embedding metadata mevcut LLM'siz kopyadan bu worktree'ye kopyalandı; kaynak kopya değiştirilmedi. Angular derlemesi, 78 backend testi ve gerçek EXE duman testi geçti. Ek EXE kontrolleri: ayarlar, aç/kapa, LLM'siz geri dönüş ve rapor kaynak/AI işaretleri. DOGRULAMA_AI.txt ve build/smoke-6216c82f/result.json sonuçları içerir.
+
+Masaüstünde ayrı “ARCA Doküman Stüdyosu v3 Yapay Zekâlı” klasörüne EXE, kullanım notu ve anahtar rehberi teslim edildi. Ortak anahtar verilmedi; pakette arca-model.json yoktur. Gerçek sağlayıcı çağrıları ve temiz Windows testi açık kalır. Tasarım bağlantısı tarayıcı sunucusu yokluğu ve native etkinleştirme hatası nedeniyle görsel olarak karşılaştırılamadı; devir notundaki ekran tarifleri kullanıldı. E5 model.onnx mevcut kopyada da yok; sözcüksel arama çalışır. Bu kayıttan sonra kullanıcı GitHub üzerinde normal sürüm olarak yayımlanmasını açıkça onayladı; hedef sürüm v3.0.0 ve kaynak dal yapay-zeka.

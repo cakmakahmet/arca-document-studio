@@ -411,7 +411,7 @@ def verify_answer(text: str, used: list[dict]) -> list[dict]:
                 bounds = [int(x) for x in re.split(r"\s*[–-]\s*", part) if x]
                 numbers.update(range(bounds[0], bounds[-1] + 1) if len(bounds) == 2 and bounds[1] - bounds[0] < 20 else bounds)
         cited = sorted(n for n in numbers if n in texts)
-        bare = _CITE.sub("", sentence).strip()
+        bare = re.sub(r"\s+([.,;:!?…])", r"\1", _CITE.sub("", sentence)).strip()
         claim, digits = _stems(bare), _numbers(bare)
         if not cited:
             status = "bilgi" if _NOT_FOUND.search(bare) or len(claim) < 3 else "kaynaksiz"

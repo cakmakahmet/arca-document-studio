@@ -20,12 +20,18 @@ def digest(path):
 def main():
     internal = PACKAGE / "_internal"
     if (internal / 'llm-assets').exists():
-        raise RuntimeError('Üretken LLM varlıkları LLM\'siz pakete giremez.')
+        raise RuntimeError('Yerel üretken model varlıkları bulut AI paketine giremez.')
     embeddings = internal / 'embedding-assets'
-    for name, expected in json.loads((embeddings / 'manifest.json').read_text(encoding='utf-8')).items():
-        if digest(embeddings / name) != expected:
+    embedding_manifest = json.loads((embeddings / 'manifest.json').read_text(encoding='utf-8'))
+    semantic = (embeddings / 'model.onnx').is_file()
+    for name, expected in embedding_manifest.items():
+        asset = embeddings / name
+        if not asset.is_file() and not semantic:
+            print('Sözcüksel arama paketi: isteğe bağlı E5 varlığı yok: ' + name)
+            continue
+        if digest(asset) != expected:
             raise RuntimeError('E5 package hash mismatch: ' + name)
-    if not list((internal / 'tokenizers').glob('*.pyd')) or not list((internal / 'onnxruntime/capi').glob('*.pyd')):
+    if semantic and (not list((internal / 'tokenizers').glob('*.pyd')) or not list((internal / 'onnxruntime/capi').glob('*.pyd'))):
         raise RuntimeError('Missing tokenizer/ONNX native runtime')
     for path in (PACKAGE / "ARCA_Document_Studio.exe", internal / "python312.dll"):
         if not path.is_file():
@@ -49,7 +55,7 @@ def main():
         "ZIP dosyasinin tamamini bir klasore cikarin. ARCA_Document_Studio.exe dosyasini acin.\n"
         "_internal klasorunu silmeyin veya EXE'den ayirmayin; yalnizca EXE'yi kopyalamayin.\n"
         "Python, Node.js, Tesseract, Ollama veya LM Studio kurulumu gerekmez.\n"
-        "OCR, kalici indeks, kaynak arama ve ekstraktif ozet bu bilgisayarda calisir.\n"
+        "OCR, kalici indeks ve kaynak arama bu bilgisayarda calisir.\nYapay zeka cevabi icin internet ve Ayarlar ekranindan API anahtari gerekir.\n"
         "Kapatmak icin sistem tepsisindeki ARCA simgesinden Kapat'i secin.\n"
         "Guvenlik uyarisi alirsaniz korumayi kapatmayin; tespit ayrintisini yayinciya iletin.\n",
         encoding="utf-8",
@@ -97,7 +103,7 @@ def main():
                     raise RuntimeError(f"ZIP content hash mismatch: {name}")
     checksum = digest(archive)
     archive.with_suffix(".zip.sha256").write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
-    print(f"Verified {len(manifest)} OCR assets, no generative LLM, Angular files and Python runtime.")
+    print(f"Verified {len(manifest)} OCR assets, no local generative LLM, Angular files and Python runtime.")
     print(f"ZIP: {archive}; {len(files)} files; {archive.stat().st_size} bytes; SHA256 {checksum}")
 
 
