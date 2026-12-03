@@ -36,3 +36,8 @@ build/v2-test-cache/
 build/*-result.json
 build/defender-*
 
+
+# Deðerlendirme: yerel çýktýlar ve makineye özgü belge yollarý
+degerlendirme/sonuclar/
+degerlendirme/corpus/gold_gercek.json
+

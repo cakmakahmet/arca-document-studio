@@ -1,0 +1,25 @@
+YAZILIM BAKIM VE DESTEK HİZMETİ SÖZLEŞMESİ (ÖRNEK)
+
+TARAFLAR
+Bu sözleşme, Alfa Teknoloji A.Ş. (Hizmet Sağlayıcı) ile Beta Lojistik Ltd. Şti. (Müşteri) arasında akdedilmiştir.
+
+MADDE 1 – KONU
+Hizmet Sağlayıcı, Müşterinin sipariş yönetim yazılımının bakım ve teknik destek hizmetini bu sözleşme hükümlerine göre verecektir.
+
+MADDE 2 – SÜRE VE FESİH
+Sözleşme 1 Ocak 2027 tarihinde başlar ve iki yıl sürer. Taraflardan biri, süre bitiminden en az altmış gün önce yazılı bildirimde bulunmadıkça sözleşme birer yıllık dönemlerle kendiliğinden yenilenir. Taraflar, ağır ihlal halinde otuz günlük düzeltme süresi vererek sözleşmeyi feshedebilir.
+
+MADDE 3 – ÜCRET VE ÖDEME
+Aylık bakım bedeli 45.000 Türk Lirası artı KDV'dir. Faturalar her ayın ilk iş günü kesilir ve fatura tarihinden itibaren on beş gün içinde ödenir. Geciken ödemelere aylık yüzde 2 gecikme faizi uygulanır.
+
+MADDE 4 – HİZMET SEVİYESİ
+Kritik hatalara iki saat içinde yanıt verilir ve dört saat içinde geçici çözüm sunulur. Kritik olmayan hatalara bir iş günü içinde yanıt verilir. Aylık yazılım erişilebilirliği yüzde 99,5'in altına düşerse Müşteri, aylık bedelin yüzde 10'una kadar indirim talep edebilir.
+
+MADDE 5 – GİZLİLİK VE VERİ KORUMA
+Taraflar, sözleşme kapsamında öğrendikleri ticari ve teknik bilgileri gizli tutmakla yükümlüdür. Bu yükümlülük sözleşmenin sona ermesinden sonra beş yıl boyunca devam eder. Kişisel veriler yalnızca hizmetin ifası için işlenir ve Müşterinin yazılı talimatı olmadan üçüncü kişilerle paylaşılamaz.
+
+MADDE 6 – SORUMLULUK SINIRI
+Hizmet Sağlayıcının bu sözleşmeden doğan toplam sorumluluğu, son on iki ayda ödenen bakım bedelinin toplamıyla sınırlıdır. Dolaylı zararlar ve kâr kaybı sorumluluk kapsamı dışındadır.
+
+MADDE 7 – UYUŞMAZLIKLAR
+Bu sözleşmeden doğan uyuşmazlıklarda Ankara Mahkemeleri ve İcra Daireleri yetkilidir.

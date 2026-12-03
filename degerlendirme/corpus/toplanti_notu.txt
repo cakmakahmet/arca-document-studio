@@ -1,0 +1,25 @@
+ÜRÜN GELİŞTİRME EKİBİ HAFTALIK TOPLANTI NOTLARI
+Tarih: 14 Ekim 2026
+Katılımcılar: Selin Kaya (ürün yöneticisi), Burak Demir (yazılım), Ece Tunç (tasarım), Onur Aksoy (test)
+
+GÜNDEM 1: MOBİL UYGULAMA SÜRÜMÜ
+
+Burak, mobil uygulamanın 3.2 sürümünün 28 Ekim'de mağazalara gönderileceğini söyledi. Bildirim ayarları ekranındaki hata giderildi, ancak çevrimdışı mod henüz tamamlanmadı. Selin, çevrimdışı modun 3.3 sürümüne ertelenmesine karar verdi.
+
+GÜNDEM 2: TASARIM GÜNCELLEMESİ
+
+Ece, yeni giriş ekranının tasarımını sundu. Ekip renk kontrastının erişilebilirlik standartlarının altında kaldığını belirledi. Ece tasarımı 18 Ekim Cuma gününe kadar revize edecek.
+
+GÜNDEM 3: TEST SÜRECİ
+
+Onur, otomatik testlerin yüzde 71 kapsama oranına ulaştığını bildirdi. Hedef yüzde 85'tir. Ödeme akışındaki üç hatanın acil olduğu belirtildi. Hata düzeltmeleri bu hafta içinde Burak tarafından yapılacak.
+
+GÜNDEM 4: MÜŞTERİ GERİ BİLDİRİMİ
+
+Selin, son ankette memnuniyetin 4,1'den 3,8'e düştüğünü paylaştı. Şikayetlerin yarısı yavaş açılış süresiyle ilgili. Ekip açılış süresini iki saniyenin altına indirmeyi hedefledi.
+
+ALINAN KARARLAR VE EYLEMLER
+- Çevrimdışı mod 3.3 sürümüne ertelendi (Selin).
+- Giriş ekranı revizyonu 18 Ekim'e kadar teslim edilecek (Ece).
+- Ödeme akışı hataları bu hafta kapatılacak (Burak).
+- Bir sonraki toplantı 21 Ekim'de yapılacak.

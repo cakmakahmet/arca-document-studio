@@ -1,0 +1,147 @@
+{
+  "_aciklama": "Sentetik belgeler için altın set. 'evidence': doğru parçada geçmesi gereken ifadelerden biri (büyük/küçük harf, Türkçe karakter ve boşluk farkı yok sayılır). 'facts.any': özette bu ifadelerden biri geçerse olgu kapsanmış sayılır.",
+  "documents": [
+    {
+      "document": "kitap_bolumu.txt", "type": "kitap", "expected_sections": 3,
+      "queries": [
+        {"q": "Nilgün Aral dikkati neye benzetir", "evidence": ["banka hesabına benzetir"]},
+        {"q": "öğleden sonra alınan kararların kalitesi ne kadar düşük", "evidence": ["yüzde 23 daha düşük"]},
+        {"q": "bir görevden diğerine dönüşte kaybedilen süre", "evidence": ["ortalama 23 dakika"]},
+        {"q": "derin çalışma için hangi koşullar öneriliyor", "evidence": ["üç koşul önerir"]},
+        {"q": "Pomodoro tekniğinde çalışma ve ara süreleri", "evidence": ["yirmi beş dakikalık çalışma"]},
+        {"q": "toplantısız gün proje teslim süresini nasıl etkiledi", "evidence": ["yüzde 18 kısaltmıştır"]},
+        {"q": "çalışanların mesajlara hemen cevap verme baskısı nasıl azaltılır", "evidence": ["anında cevap verme baskısını"]},
+        {"q": "ritüeller odaklanmaya nasıl yardım eder", "evidence": ["ritüeller odaklanmayı kolaylaştırır"]},
+        {"q": "kitabın temel savı nedir", "evidence": ["temel savı da budur"]}
+      ],
+      "facts": [
+        {"id": "banka-hesabi", "any": ["yüzde 23 daha düşük", "banka hesabına"]},
+        {"id": "coklu-gorev", "any": ["23 dakika", "çoklu görev"]},
+        {"id": "derin-calisma", "any": ["üç koşul", "derin çalışma"]},
+        {"id": "rituel", "any": ["ritüeller", "sabah rutininin", "aynı saatte"]},
+        {"id": "pomodoro", "any": ["pomodoro", "yirmi beş dakika"]},
+        {"id": "toplantisiz-gun", "any": ["yüzde 18", "toplantısız"]},
+        {"id": "dikkat-sozlesmesi", "any": ["dikkat sözleşmesi"]},
+        {"id": "temel-sav", "any": ["temel savı", "başkaları tarafından satın alınır", "kıt kaynağı korumak"]},
+        {"id": "para-birimi", "any": ["para birimi", "ekonomik değer"]}
+      ]
+    },
+    {
+      "document": "yonetmelik.txt", "type": "mevzuat", "expected_sections": 4,
+      "queries": [
+        {"q": "tehlikeli işyerlerinde eğitim süresi kaç saat", "evidence": ["en az on iki saat"]},
+        {"q": "çok tehlikeli işyerlerinde eğitim ne sıklıkla tekrarlanır", "evidence": ["çok tehlikeli işyerlerinde yılda bir"]},
+        {"q": "kaza olursa ek eğitim kaç gün içinde verilir", "evidence": ["on beş gün içinde ek eğitim"]},
+        {"q": "eğitim kayıtları ne kadar süre saklanır", "evidence": ["on yıl süreyle saklar"]},
+        {"q": "eğitim vermeyen işverene idari para cezası ne kadar", "evidence": ["8.500 türk lirası"]},
+        {"q": "aynı aykırılık tekrar ederse ceza ne olur", "evidence": ["iki katına çıkarılır"]},
+        {"q": "idari para cezasına itiraz süresi", "evidence": ["otuz gün içinde itiraz"]},
+        {"q": "yönetmelik ne zaman yürürlüğe girer", "evidence": ["1 ocak 2027"]},
+        {"q": "eğitimsiz çalışan tehlikeli makine kullanabilir mi", "evidence": ["makinelerini kullanması yasaktır"]}
+      ],
+      "facts": [
+        {"id": "egitim-suresi", "any": ["en az sekiz saat", "on altı saat", "on iki saat"]},
+        {"id": "tekrar-sikligi", "any": ["üç yılda bir", "yılda bir tekrarlanır"]},
+        {"id": "kaza-egitimi", "any": ["on beş gün içinde"]},
+        {"id": "kayit-saklama", "any": ["on yıl süreyle"]},
+        {"id": "ceza-tutari", "any": ["8.500"]},
+        {"id": "ceza-tekrar", "any": ["iki katına"]},
+        {"id": "itiraz", "any": ["otuz gün içinde itiraz"]},
+        {"id": "yururluk", "any": ["1 ocak 2027"]},
+        {"id": "makine-yasagi", "any": ["makinelerini kullanması yasaktır"]},
+        {"id": "isveren-yukumlulugu", "any": ["işe başlamadan önce"]}
+      ]
+    },
+    {
+      "document": "resmi_yazi.txt", "type": "resmi", "expected_sections": null,
+      "queries": [
+        {"q": "parola en az kaç karakter olmalı", "evidence": ["en az on iki karakter"]},
+        {"q": "parolalar kaç günde bir değiştirilir", "evidence": ["doksan günde bir"]},
+        {"q": "iki aşamalı doğrulama ne zaman başlıyor", "evidence": ["1 kasım 2026 tarihinden itibaren"]},
+        {"q": "şüpheli e-posta alınırsa ne yapılmalı", "evidence": ["bağlantılara tıklanmayacak"]},
+        {"q": "e-posta ile gönderilemeyecek dosya boyutu", "evidence": ["25 mb"]},
+        {"q": "genelgeye uyumdan kim sorumlu", "evidence": ["birim amirleri"]},
+        {"q": "eğitime katılmayanların hesaplarına ne olacak", "evidence": ["hesapları 1 kasım 2026 tarihinde kapatılacaktır"]},
+        {"q": "genelgeyi kim imzaladı", "evidence": ["mehmet ali yıldırım"]}
+      ],
+      "facts": [
+        {"id": "parola-kurali", "any": ["en az on iki karakter", "doksan günde"]},
+        {"id": "iki-asamali", "any": ["iki aşamalı doğrulama"]},
+        {"id": "supheli-eposta", "any": ["şüpheli bir e-posta", "bağlantılara tıklanmayacak"]},
+        {"id": "ek-dosya", "any": ["25 mb"]},
+        {"id": "sorumluluk", "any": ["birim amirleri"]},
+        {"id": "egitim-son-tarih", "any": ["30 ekim 2026", "hesapları 1 kasım 2026"]},
+        {"id": "amac", "any": ["güvenliğinin artırılması"]}
+      ]
+    },
+    {
+      "document": "rapor.txt", "type": "rapor", "expected_sections": 4,
+      "queries": [
+        {"q": "üçüncü çeyrek toplam elektrik tüketimi", "evidence": ["1.482 mwh"]},
+        {"q": "en yüksek tüketim hangi ayda görüldü", "evidence": ["ağustos ayı"]},
+        {"q": "kaç armatür LED ile değiştirildi", "evidence": ["1.200 armatür"]},
+        {"q": "aydınlatma projesinin geri ödeme süresi", "evidence": ["2,8 yıl"]},
+        {"q": "kompresörlerin boşta çalışma oranı", "evidence": ["yüzde 22"]},
+        {"q": "reaktif enerji cezası tutarı", "evidence": ["188 bin"]},
+        {"q": "hız kontrol cihazı yatırım maliyeti", "evidence": ["650 bin"]},
+        {"q": "depo binasındaki yalıtım riski", "evidence": ["yalıtım yetersizliği"]}
+      ],
+      "facts": [
+        {"id": "toplam-tuketim", "any": ["1.482", "yüzde 6,4"]},
+        {"id": "ledd-tasarruf", "any": ["310 mwh", "1.200 armatür"]},
+        {"id": "kompresor-israf", "any": ["yüzde 22", "95 mwh"]},
+        {"id": "reaktif-ceza", "any": ["188 bin"]},
+        {"id": "hiz-kontrol", "any": ["650 bin", "14 ay"]},
+        {"id": "depo-yalitim", "any": ["yalıtım"]},
+        {"id": "genel-sonuc", "any": ["genel sonuç", "kazanç sınırlı"]},
+        {"id": "agustos-tepe", "any": ["561 mwh"]}
+      ]
+    },
+    {
+      "document": "toplanti_notu.txt", "type": "toplanti", "expected_sections": 5,
+      "queries": [
+        {"q": "mobil uygulama 3.2 sürümü ne zaman mağazaya gönderilecek", "evidence": ["28 ekim'de mağazalara"]},
+        {"q": "çevrimdışı mod neden ertelendi", "evidence": ["3.3 sürümüne ertelenmesine"]},
+        {"q": "giriş ekranı revizyonu kime ve ne zamana kadar", "evidence": ["18 ekim cuma"]},
+        {"q": "otomatik test kapsama oranı", "evidence": ["yüzde 71"]},
+        {"q": "müşteri memnuniyeti puanı ne oldu", "evidence": ["4,1'den 3,8'e"]},
+        {"q": "açılış süresi hedefi", "evidence": ["iki saniyenin altına"]},
+        {"q": "ödeme akışı hatalarını kim düzeltecek", "evidence": ["burak tarafından"]},
+        {"q": "bir sonraki toplantı tarihi", "evidence": ["21 ekim'de"]}
+      ],
+      "facts": [
+        {"id": "surum-tarihi", "any": ["28 ekim"]},
+        {"id": "cevrimdisi-erteleme", "any": ["3.3 sürümüne"]},
+        {"id": "tasarim-kontrast", "any": ["kontrast", "18 ekim"]},
+        {"id": "test-kapsama", "any": ["yüzde 71", "yüzde 85"]},
+        {"id": "odeme-hatalari", "any": ["ödeme akışı"]},
+        {"id": "memnuniyet", "any": ["4,1", "3,8"]},
+        {"id": "sonraki-toplanti", "any": ["21 ekim"]}
+      ]
+    },
+    {
+      "document": "sozlesme.txt", "type": "sozlesme", "expected_sections": 7,
+      "queries": [
+        {"q": "sözleşme ne kadar süre geçerli", "evidence": ["iki yıl sürer"]},
+        {"q": "sözleşmenin yenilenmemesi için kaç gün önce bildirim gerekir", "evidence": ["altmış gün önce"]},
+        {"q": "aylık bakım bedeli ne kadar", "evidence": ["45.000"]},
+        {"q": "geciken ödemelere ne kadar faiz uygulanır", "evidence": ["yüzde 2 gecikme faizi"]},
+        {"q": "kritik hatalara yanıt süresi", "evidence": ["iki saat içinde yanıt"]},
+        {"q": "erişilebilirlik altına düşerse indirim", "evidence": ["99,5"]},
+        {"q": "gizlilik yükümlülüğü ne kadar devam eder", "evidence": ["beş yıl boyunca"]},
+        {"q": "hizmet sağlayıcının sorumluluk sınırı", "evidence": ["son on iki ayda ödenen"]},
+        {"q": "uyuşmazlıkta hangi mahkeme yetkili", "evidence": ["ankara mahkemeleri"]}
+      ],
+      "facts": [
+        {"id": "sure", "any": ["iki yıl", "1 ocak 2027"]},
+        {"id": "fesih-bildirim", "any": ["altmış gün"]},
+        {"id": "ucret", "any": ["45.000"]},
+        {"id": "gecikme-faizi", "any": ["yüzde 2"]},
+        {"id": "hizmet-seviyesi", "any": ["iki saat", "99,5"]},
+        {"id": "gizlilik", "any": ["beş yıl"]},
+        {"id": "sorumluluk-siniri", "any": ["son on iki ayda", "sorumluluğu"]},
+        {"id": "yetkili-mahkeme", "any": ["ankara mahkemeleri"]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+T.C. ÖRNEK BELEDİYE BAŞKANLIĞI
+Bilgi İşlem Müdürlüğü
+
+Sayı: 2026/417-E.5821
+Konu: Kurumsal e-posta ve parola politikası genelgesi
+
+DAĞITIM YERLERİNE
+
+İlgi: Siber Güvenlik Kurulunun 12.09.2026 tarihli kararı.
+
+Kurumumuz bilgi sistemlerinin güvenliğinin artırılması amacıyla aşağıdaki esaslar belirlenmiştir. Tüm personelin bu esaslara uyması zorunludur.
+
+1. Parola politikası: Kurumsal hesap parolaları en az on iki karakterden oluşacak, büyük harf, küçük harf, rakam ve özel karakter içerecektir. Parolalar her doksan günde bir değiştirilecek ve son beş parola yeniden kullanılmayacaktır.
+
+2. İki aşamalı doğrulama: 1 Kasım 2026 tarihinden itibaren kurumsal e-posta ve uzaktan erişim hesaplarında iki aşamalı doğrulama kullanılacaktır. Doğrulama kodu yalnızca kurumun tanımladığı mobil uygulamadan alınacaktır.
+
+3. E-posta kullanımı: Kurumsal e-posta adresleri kişisel amaçlarla kullanılmayacak, resmî yazışmalar dışında üçüncü kişilerle hassas veri paylaşılmayacaktır. Şüpheli bir e-posta alındığında bağlantılara tıklanmayacak ve durum aynı gün içinde Bilgi İşlem Müdürlüğüne bildirilecektir.
+
+4. Ek dosyalar: 25 MB üzerindeki dosyalar e-posta ile gönderilmeyecek, kurum içi dosya paylaşım sistemi kullanılacaktır.
+
+5. Sorumluluk: Birim amirleri, personelinin bu genelgeye uyumundan sorumludur. Uyumsuzluk tespit edilen hesaplar, uyarı yapılmaksızın geçici olarak askıya alınabilir.
+
+6. Eğitim: Tüm personele 30 Ekim 2026 tarihine kadar kısa bir farkındalık eğitimi verilecektir. Eğitime katılmayanların hesapları 1 Kasım 2026 tarihinde kapatılacaktır.
+
+Bilgilerinizi ve gereğini rica ederim.
+
+Mehmet Ali Yıldırım
+Bilgi İşlem Müdürü
+Ek: Parola kılavuzu (2 sayfa)

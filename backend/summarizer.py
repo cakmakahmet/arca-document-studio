@@ -21,7 +21,7 @@ from . import storage
 from .coverage import LEADER_LINE, LINE_PREFIX, analyse, fold, title_key
 from .rag_core import ProcessingCancelled
 
-VERSION = 'extractive-v5-subsections'
+VERSION = 'extractive-v6-standalone'
 LENGTHS = {'short': 180, 'medium': 420, 'detailed': 850, 'comprehensive': 3200}
 OVERVIEW_SENTENCES = {'short': 2, 'medium': 3, 'detailed': 4, 'comprehensive': 6}
 KEYWORDS = {'short': 5, 'medium': 6, 'detailed': 8, 'comprehensive': 10}
@@ -35,6 +35,36 @@ CONNECTOR = re.compile(r'^(?:Bu(?:nun|nu|na|nda|ndan|nlar\w*)?|Şu\w*|O(?:nun|nu
 CUE = re.compile(r'(?:demektir|anlamına gel|olarak adlandır|adı verilir|denir\b|tanımlan|temel(?:de)? |en önemli|kısacası|özetle|sonuç olarak|gösteriyor ki|gösterir|ortaya koy|bu nedenle|bu yüzden|is called|means that|in short|shows that)', re.I)
 EXERCISES = ('alıştırma', 'alistirma', 'exercise', 'problems', 'sorular', 'tartışmasorulari', 'discussion')
 RECAPS = ('özet', 'ozet', 'summary', 'sonuç', 'sonuc', 'conclusion', 'keytakeaways', 'değerlendirme')
+# Tek başına okunduğunda anlamsız kalan adaylar (v6).
+QUESTION_END = re.compile(r'\?["”’»)\]]*$')
+FIGURE_CAPTION = re.compile(r'^["“(]?(?:Şekil|Sekil|Tablo|Grafik|Resim|Figure|Fig\.|Table|Chart)\s*\d', re.I)
+FIGURE_REF = re.compile(r'\b(?:şekil|tablo|grafik|figure|fig\.|table|chart)\s*\d', re.I)
+WEB_JUNK = re.compile(r'https?://|www\.|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\s+\d{1,2}:\d{2}\b')
+PAGE_COUNTER = re.compile(r'\d{1,4}\s*(?:of|/)\s*\d{1,4}')
+# Önceki cümle olmadan anlaşılmayan açılışlar. "Bu sözleşme", "This paper" gibi belgenin kendisine
+# yapılan göndermeler kapsam dışı.
+ANAPHORIC = re.compile(
+    r'^["“‘«(]?(?:Bunun|Bunu|Buna|Bunda|Bundan|Bunlar\w*|Şunu|Şuna|Onun|Onu|Ona|Onda|Ondan|Onlar\w*|'
+    r'Bu\s+(?:nedenle|yüzden|sonuç|durum|bulgu|yöntem|yaklaşım|çalışma|oran|sayede|şekilde)\w*|'
+    r'Ama|Ancak|Fakat|Çünkü|Ve|Yani|Peki|Öte yandan|Ayrıca|Böylece|Dolayısıyla|Yine|Hatta|Üstelik|Oysa|'
+    r'But|And|So|However|Therefore|Thus|Also|It|They|These|Those|That|'
+    r'This(?!\s+(?:paper|article|work|study|report|blog|post|book|document)))\b')
+# Cümlenin önüne yapışmış başlık: "BULGULAR VE RİSKLER Üretim tesisindeki ...",
+# "Amaç, Kapsam ve Tanımlar Madde 1 – (1) Bu Yönetmeliğin ...".
+HEADING_PREFIX = re.compile(r'^(?:[A-ZÇĞİÖŞÜ0-9–—\-][A-ZÇĞİÖŞÜ0-9:.\-–—]*\s+){3,}(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü])')
+TITLE_BEFORE_ARTICLE = re.compile(
+    r'^(?:(?:[A-ZÇĞİÖŞÜ][\wçğıöşü]*,?|ve|ile|and|of)\s+){1,7}(?=(?:Madde|MADDE)\s+\d+\s*[–—\-])')
+
+
+def _strip_heading(sentence):
+    """Başında başlık kalıntısı olan cümleden yalnız cümleyi bırakır; kalan kısım kaynakta birebir geçer."""
+    for pattern in (HEADING_PREFIX, TITLE_BEFORE_ARTICLE):
+        match = pattern.match(sentence)
+        if match:
+            sentence = sentence[match.end():]
+    return sentence
+
+
 DISCOURSE = re.compile(r'(?:\b(?:alalım|bakalım|düşünelim|hatırlayalım|göreceğiz|göreceğimiz|gördüğümüz gibi|ilerleyen bölümlerde)\b|^Şimdi\b|^Peki\b)', re.I)
 STOPWORDS = set('''
 bir ve ile için olan olarak bu daha gibi çok ama ancak fakat da de ki mi mu mü ne o şu her en kadar sonra önce ise
@@ -73,19 +103,27 @@ def _category(sentence):
 
 def _edge_keys(items):
     """Running headers/footers: first/last lines repeated on several pages of a document."""
-    counts, pages = Counter(), defaultdict(list)
+    counts, long_counts, pages, page_total = Counter(), Counter(), defaultdict(list), Counter()
     for _, chunk in items:
         pages[(chunk.source, chunk.location)].append(chunk.text)
     for (source, _), texts in pages.items():
+        page_total[source] += 1
         lines = [line.strip() for line in '\n'.join(texts).splitlines() if line.strip()]
-        keys = set()
-        for line in {lines[0], lines[-1]} if lines else ():
+        keys, long_keys = set(), set()
+        # The first/last two lines: a web print puts a date line and a long page title together.
+        for line in set(lines[:2] + lines[-2:]) if lines else ():
             cleaned = re.sub(r'(?:[.·…•,]\s*){2,}', ' ', line)
             # Short lines only: body lines that differ only in numbers must not count as headers.
             if len(title_key(cleaned)) <= 40 and len(WORD.findall(cleaned)) <= 6:
                 keys.add((source, title_key(cleaned)))
+            elif len(title_key(cleaned)) <= 160:
+                long_keys.add((source, title_key(cleaned)))
         counts.update(keys)  # Once per page: a heading and footer with the same text are one vote.
-    return {key for key, count in counts.items() if count >= 3 and key[1]}
+        long_counts.update(long_keys)
+    edges = {key for key, count in counts.items() if count >= 3 and key[1]}
+    # A long line counts only when the same text recurs on at least half of the pages (web page titles).
+    edges |= {key for key, count in long_counts.items() if key[1] and count >= max(3, .5 * page_total[key[0]])}
+    return edges
 
 
 def _vocabulary(items):
@@ -183,7 +221,9 @@ def _blocks(section, chunks, edges, vocabulary):
                 if key in opened:
                     continue
             if (not line or (chunk.source, key) in edges or LEADER_LINE.search(line)
-                    or re.search(r'(?:[.·…•]\s*){6,}', line) or re.fullmatch(r'[\d\s.,·•]+', line)
+                    or re.search(r'(?:[.·…•]\s*){6,}', line) or re.fullmatch(r'[\d\s.,·•:/]+', line)
+                    # Page counters and print stamps: "1 of 22", "4.11.2026 16:42".
+                    or PAGE_COUNTER.fullmatch(line)
                     # OCR of dot leaders: "eeeeeeneneree", one 30-letter "word".
                     or re.search(r'([^\W\d_])\1{3,}', line) or any(len(token) > 25 for token in line.split())
                     # Display formulas such as "P(B | A) = P(A, B)" or "(2.6.1)": symbols, hardly any words.
@@ -248,7 +288,11 @@ def _good_sentence(sentence):
             and re.match(r'^["“‘«(]?[A-ZÇĞİÖŞÜ0-9]', sentence) and len(words) >= 6
             and letters >= .6 * len(sentence) and not LEADER_LINE.search(sentence)
             and sum(len(token) == 1 for token in sentence.split()) < 5
-            and not CODE.search(sentence))
+            and not CODE.search(sentence)
+            # v6: questions, figure captions, print stamps/URLs and upper-case title lines say nothing alone.
+            and not QUESTION_END.search(sentence) and not FIGURE_CAPTION.match(sentence)
+            and not WEB_JUNK.search(sentence)
+            and sum(ch.isupper() for ch in sentence if ch.isalpha()) <= .5 * letters)
 
 
 CODE = re.compile(r"\w\.\w+\(|[a-z]_[a-z]|\[['\"]|\]\[|==|->|\bdef \w+\(|^import |\breturn\b|\w\(\)")
@@ -385,7 +429,7 @@ def summarize(index, documents, length='medium', by_section=False,
             for start, end in _split(text):
                 raw = text[start:end]
                 fragment = text[:start + len(raw) - len(raw.lstrip())].count(MARK) - 1
-                sentence = raw.replace(MARK, '').strip()
+                sentence = _strip_heading(raw.replace(MARK, '').strip())
                 if not _good_sentence(sentence):
                     continue
                 signature = tuple(WORD.findall(sentence.casefold()))
@@ -419,7 +463,9 @@ def summarize(index, documents, length='medium', by_section=False,
                       - .05 * text.startswith(('"', '“', '«')) - .03 * (len(text) > 300)
                       - .03 * min(_names(text), 4) - .06 * _starts_with_name(text, vocabulary)
                       - .1 * bool(DISCOURSE.search(text)) - .3 * _interleaved(text, vocabulary)
-                      - min(.2, .04 * len(MATH.findall(text))))
+                      - min(.2, .04 * len(MATH.findall(text)))
+                      # v6: needs the previous sentence or a figure to be understood.
+                      - .17 * bool(ANAPHORIC.match(text)) - .2 * bool(FIGURE_REF.search(text)))
         scores[i] = (.5 * vectors[i] @ section_centroid[s['section']] + .3 * vectors[i] @ block_centroid[(s['section'], s['block'])]
                      + .05 * (by_block[(s['section'], s['block'])][0] == i) + quality[i]
                      # The author's own "Summary"/"Conclusion" subsections condense the section.

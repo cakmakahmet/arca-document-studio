@@ -1,0 +1,23 @@
+2026 ÜÇÜNCÜ ÇEYREK ENERJİ VERİMLİLİĞİ RAPORU
+
+1. YÖNETİCİ ÖZETİ
+
+Üçüncü çeyrekte toplam elektrik tüketimi 1.482 MWh olarak gerçekleşmiş ve geçen yılın aynı dönemine göre yüzde 6,4 azalmıştır. Tasarrufun büyük bölümü aydınlatma dönüşümünden gelmiştir. Aynı dönemde enerji maliyeti 4,9 milyon Türk Lirası olmuştur.
+
+2. TÜKETİM VERİLERİ
+
+Merkez bina toplam tüketimin yüzde 41'ini, üretim tesisi yüzde 47'sini, depo ise yüzde 12'sini oluşturmuştur. Ağustos ayı, klima yükü nedeniyle 561 MWh ile en yüksek tüketimin görüldüğü aydır. Eylül ayında tüketim 452 MWh'e düşmüştür.
+
+Aydınlatma dönüşümü kapsamında 1.200 armatür LED ile değiştirilmiştir. Bu çalışmanın yıllık 310 MWh tasarruf sağlaması beklenmektedir. Projenin geri ödeme süresi 2,8 yıl olarak hesaplanmıştır.
+
+3. BULGULAR VE RİSKLER
+
+Üretim tesisindeki iki kompresörün boşta çalışma oranı yüzde 22 olarak ölçülmüştür ve bu durum yıllık yaklaşık 95 MWh israfa yol açmaktadır. Depo binasında yalıtım yetersizliği nedeniyle kış aylarında ısıtma maliyetinin artması riski bulunmaktadır.
+
+Reaktif enerji bedeli üçüncü çeyrekte 188 bin Türk Lirası ceza olarak faturaya yansımıştır. Kompanzasyon panosunun arızalı olması bu cezanın temel nedenidir.
+
+4. ÖNERİLER VE SONRAKİ ADIMLAR
+
+Kompanzasyon panosunun Kasım ayı sonuna kadar yenilenmesi önerilmektedir. Kompresörlere hız kontrol cihazı takılması 650 bin Türk Lirası yatırım gerektirir ve 14 ay içinde kendini amorti eder. Depo yalıtımı için keşif çalışması Aralık ayında yapılacaktır.
+
+Genel sonuç olarak enerji verimliliği hedeflerine ulaşılmakta, ancak reaktif enerji cezası ve kompresör israfı giderilmediği sürece kazanç sınırlı kalacaktır.
