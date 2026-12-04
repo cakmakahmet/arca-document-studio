@@ -84,6 +84,39 @@ def bridge_cert_dir() -> Path:
     return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "eklenti"
 
 
+def app_window_browser() -> Path | None:
+    """Uygulama penceresi kipini destekleyen tarayıcı: önce Edge (Windows 10/11'de hazır gelir), sonra Chrome."""
+    if sys.platform != "win32":
+        return None
+    roots = [os.environ.get(name) for name in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
+    for relative in ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe"):
+        for root in filter(None, roots):
+            candidate = Path(root) / relative
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def open_window(url: str) -> bool:
+    """Arayüzü sekme ve adres çubuğu olmayan ayrı bir uygulama penceresinde açar.
+
+    Pencere kendi tarayıcı profilini kullanır; kullanıcının açık tarayıcısına sekme eklemez ve görev
+    çubuğunda ayrı görünür. Uygun tarayıcı yoksa ya da açılamazsa varsayılan tarayıcıya düşer."""
+    import subprocess
+    browser = app_window_browser()
+    if browser is not None:
+        profile = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "pencere"
+        try:
+            subprocess.Popen([str(browser), f"--app={url}", f"--user-data-dir={profile}", "--window-size=1360,900",
+                              "--no-first-run", "--no-default-browser-check"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+            logging.info("Uygulama penceresi açıldı: %s", browser.name)
+            return True
+        except OSError:
+            logging.warning("Uygulama penceresi açılamadı; varsayılan tarayıcı kullanılıyor.", exc_info=True)
+    return webbrowser.open(url)
+
+
 def start_bridge(app):
     """Eklentiler için sabit portlu dinleyici (aynı uygulama). Sertifika varsa HTTPS.
 
@@ -124,7 +157,7 @@ def run_application() -> None:
     if existing:
         logging.info("ARCA zaten çalışıyor (pid %s); mevcut örnek kullanılıyor.", existing.get("pid"))
         if not BACKGROUND:
-            webbrowser.open(existing["ui_url"])
+            open_window(existing["ui_url"])
         return
 
     validate_models()
@@ -150,7 +183,7 @@ def run_application() -> None:
     stopped = Event()
 
     def open_browser():
-        logging.info("Browser open requested: %s", webbrowser.open(url))
+        logging.info("Arayüz açma isteği: %s", open_window(url))
 
     def quit_application(icon, _item):
         from backend.api import cancel_all_jobs
