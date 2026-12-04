@@ -20,7 +20,7 @@ def test_edge_uygulama_penceresi_kipinde_acilir(tmp_path, monkeypatch):
     assert launcher.open_window("http://127.0.0.1:5000/") is True
     args = calls[0]
     assert args[0] == str(edge) and "--app=http://127.0.0.1:5000/" in args
-    assert any(a.startswith("--user-data-dir=") and "DocumentStudio-NoLLM" in a for a in args)
+    assert any(a.startswith("--user-data-dir=") and "DocumentStudio-AI" in a for a in args)
 
 
 def test_uygun_tarayici_yoksa_varsayilan_tarayici(tmp_path, monkeypatch):

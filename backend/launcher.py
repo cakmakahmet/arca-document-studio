@@ -105,7 +105,7 @@ def open_window(url: str) -> bool:
     import subprocess
     browser = app_window_browser()
     if browser is not None:
-        profile = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-NoLLM" / "pencere"
+        profile = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ARCA" / "DocumentStudio-AI" / "pencere"
         try:
             subprocess.Popen([str(browser), f"--app={url}", f"--user-data-dir={profile}", "--window-size=1360,900",
                               "--no-first-run", "--no-default-browser-check"],
