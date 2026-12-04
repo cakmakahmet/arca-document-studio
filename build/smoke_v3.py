@@ -34,6 +34,8 @@ def main():
     env = os.environ.copy()
     env.update(LOCALAPPDATA=str(sandbox), TEMP=str(sandbox), TMP=str(sandbox), ARCA_BRIDGE_PORT=str(bridge_port),
                BROWSER="cmd.exe /c rem %s")  # webbrowser.open bir pencere açmasın
+    # Uygulama penceresi (Edge/Chrome --app) aranmasın; tarayıcı yolları yalıtılmış klasöre çevrilir.
+    env.update({"PROGRAMFILES": str(sandbox), "PROGRAMFILES(X86)": str(sandbox)})
     process = subprocess.Popen([str(EXE)], cwd=sandbox, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
     log = sandbox / "ARCA/DocumentStudio-AI/app.log"
     report = {"exe": str(EXE), "sandbox": str(sandbox)}
